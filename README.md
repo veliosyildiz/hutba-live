@@ -75,7 +75,7 @@ Hinweis: Ein Gemini-Abo hilft hier nicht, das ist ein anderes Produkt. Kurdisch 
 4. Die Seite folgt dem Imam automatisch. Hakt es, mit **Weiter / Zurück** oder den Pfeiltasten nachhelfen, oder einen Satz anklicken.
 5. Am Ende: **Hutba beenden**. Die Handys zeigen eine Abschlussnachricht.
 
-**Probelauf ohne Imam:** Im Reiter Live ganz unten „Test als Zuhörer“. Eine Computerstimme liest die Hutba vor; auf dem Handy `…/live` öffnen und zuhören.
+**Vorschau:** Rechts im Steuerpult zeigt ein Handyfenster, wie die Handys in jeder Sprache aussehen (Knöpfe DE · AR · KU · TR · EN).
 
 ---
 
@@ -84,7 +84,8 @@ Hinweis: Ein Gemini-Abo hilft hier nicht, das ist ein anderes Produkt. Kurdisch 
 - **Server vergisst nach dem Einschlafen alles?** Kein Problem: Das Steuerpult merkt sich den Text der Woche und stellt ihn beim Öffnen wieder her. Darum immer denselben Laptop und Browser für das Steuerpult nehmen.
 - **Mikrofon nur in Chrome oder Edge.** Firefox und Safari haben keine Spracherkennung. Die Erkennung läuft über Google und braucht Internet.
 - **Verse und Hadithe:** Während der arabischen Rezitation steht auf den Handys schon die Übersetzung (bei Arabisch nur der arabische Text). Die türkische Bedeutung danach wird nicht doppelt vorgelesen.
-- **Hängt die Stimme hinterher**, springt sie zum aktuellen Satz, statt immer weiter zurückzufallen.
+- **Hängt die Stimme hinterher**, spricht sie automatisch schneller (bis fast doppelt so schnell); nur im Notfall springt sie zum aktuellen Satz.
+- **Ein Strang pro Sprache:** Alle Handys einer Sprache hören synchron; wer dazukommt, steigt mitten im Satz ein.
 - **Übersetzen meldet „Kontingent ausgeschöpft“?** Ein paar Minuten warten und nochmal. In den Render-Logs steht nach jeder Übersetzung, welches Modell sie gemacht hat und wie viele Tokens sie gebraucht hat.
 
 ## Am eigenen Computer ausprobieren (für Technik-Interessierte)

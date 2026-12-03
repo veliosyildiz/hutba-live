@@ -23,6 +23,8 @@ html,body{height:100%;overflow:hidden}
 .gate{position:fixed}
 .gate h3{font-size:24px;margin:0}
 .gate p{color:var(--mute);margin:0 0 8px}
+.prg{height:4px;background:rgba(255,255,255,.08);flex:none}.prg[hidden]{display:none}
+.prg i{display:block;height:100%;width:0;background:var(--green);border-radius:0 3px 3px 0;transition:width .6s ease}
 .gate{overflow:auto;background:#000!important}
 .phc .sndb{display:flex;align-items:center;gap:6px;min-height:48px;padding:6px 12px;font-size:16px;font-weight:700;border-radius:12px}
 .phc .sndb .si{width:24px;height:24px;display:inline-flex}.phc .sndb .si svg{width:100%;height:100%}
@@ -79,6 +81,7 @@ html,body{height:100%;overflow:hidden}
       </div>
     </div>
   </div>
+  <div class="prg" id="prg" hidden><i id="prgi"></i></div>
   <div class="feed" id="feed" aria-live="polite"></div>
   <button class="jump" id="jump">Zum aktuellen Satz</button>
   <div class="wl" id="wl"></div>
@@ -202,6 +205,7 @@ function para(s,i,cur){
 function words(t){const w=String(t).split(' '),n=Math.round(frac*w.length);return w.map((x,k)=>`<span class="w ${k<n?'rd':'up'}">${esc(x)}</span>`).join(' ')}
 
 function render(){
+  const pg=phase!=='wait'&&S.length>0;$('prg').hidden=!pg;if(pg)$('prgi').style.width=(phase==='end'?100:a<0?0:Math.min(100,(a+frac)/S.length*100))+'%';
   const f=$('feed');f.dir=L.lang==='ar'?'rtl':'ltr';f.style.setProperty('--fs',L.fs);
   if(phase==='wait'||!S.length){f.innerHTML=`<div class="wait">${MOON}<h3>${t('waitH')}</h3><p>${t('waitP')}</p><p>${SPOKEN(L.lang)?(L.snd?t('waitOn'):t('waitOff')):t('noVoice')}</p></div>`;return}
   let h='';for(let i=0;i<=a&&i<S.length;i++)h+=para(S[i],i,phase==='live'&&i===a);

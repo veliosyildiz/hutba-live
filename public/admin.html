@@ -42,6 +42,16 @@
 .pv .note{margin-top:8px;font-size:12px}
 .pvo{position:fixed;right:16px;top:76px;z-index:4;min-height:36px;font-size:14px}
 @media (min-width:1480px){.pv{position:fixed;right:28px;top:80px;margin:0;z-index:3}main.wrap{max-width:1400px;padding-right:380px}}
+.mc{margin-bottom:12px}
+.mrow{display:flex;gap:12px;align-items:center}
+.mc .heard{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;color:var(--mute);min-height:0;margin:0}
+.mc .heard b{color:var(--ink)}
+.au{margin:0!important;display:flex;gap:6px;align-items:center;font-weight:400!important;font-size:13px;color:var(--mute);white-space:nowrap}.au input{width:18px;height:18px}
+.mc #hint{color:var(--warn);margin-top:6px}.mc #hint:empty{display:none}
+.prow{display:flex;gap:10px;align-items:center;margin-top:12px}.prow .conf{flex:1}
+[hidden]{display:none!important}
+body:not(.in) #main,body:not(.in) #pvo{display:none!important}
+body:not(.in) #cnt,body:not(.in) .ver{visibility:hidden}
 .ver{position:fixed;right:12px;bottom:10px;font-size:12px;color:var(--mute);opacity:.7;pointer-events:none}
 @media print{body>*:not(#ov){display:none!important}.ov{position:static;display:grid!important}#ovx{display:none}}
 </style>
@@ -75,30 +85,16 @@
       <div><b id="phase">Wartet auf Start</b><div class="note" id="timer">Die Handys zeigen „Die Hutba beginnt gleich“.</div></div>
     </div>
     <div class="langs" id="langs" data-i-aria="langsAria"></div>
-    <div class="card" style="margin-bottom:12px">
-      <div class="row">
-        <button class="mic" id="mic"></button>
-        <label style="margin:0;display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="auto" checked style="width:20px;height:20px"> <span data-i="auto"></span></label>
-      </div>
-      <div style="margin-top:12px"><div class="note" data-i="heardL"></div><div class="heard" id="heard"></div></div>
-      <div class="note" id="hint" style="margin-top:8px;color:var(--warn)"></div>
+    <div class="card mc">
+      <div class="mrow"><button class="mic" id="mic"></button><div class="heard" id="heard"></div><label class="au"><input type="checkbox" id="auto" checked><span data-i="auto"></span></label></div>
+      <div class="note" id="hint"></div>
       <div class="alert" id="off" data-i="offAlert"></div>
-      <div class="row" style="margin-top:10px"><span class="note" data-i="posL"></span><div class="conf"><i id="conf"></i></div><span class="note" id="confT">–</span></div>
+      <div class="prow"><div class="conf"><i id="conf"></i></div><span class="note" id="confT">–</span></div>
     </div>
     <div class="row" style="margin-bottom:10px">
       <button id="prev" data-i="prev"></button><button id="next" class="pri" data-i="next"></button>
-      <span class="keys" data-i="keys"></span>
-    </div>
-    <div class="card vs" id="vsc">
-      <div class="ltc"><b data-i="voice"></b><span class="imt"><button id="vrm" data-i-aria="slower">−</button><span class="imr" id="vrr"></span><button id="vrp" data-i-aria="faster">+</button></span></div>
-      <div class="note" data-i="voiceNote"></div>
-      <div class="note" id="vnow"></div>
     </div>
     <div class="list" id="alist"></div>
-    <details class="ltd"><summary data-i="testSum"></summary><div class="lt">
-      <div class="note" data-i="testNote"></div>
-      <div class="ltc"><span class="note" data-i="imam"></span><span class="imt"><button id="imm" data-i-aria="imSlow">−</button><span class="imr" id="imr"></span><button id="imp" data-i-aria="imFast">+</button></span><button class="pri" id="ltb"></button></div>
-    </div></details>
   </div>
 
   <!-- ===== Vorbereiten ===== -->
@@ -116,14 +112,12 @@
     </div>
     <div class="prog" id="prog" hidden><div class="pbar" id="pbar"><i id="pfill"></i></div><span id="ptxt"></span></div>
     <p class="note" id="perr" style="color:var(--warn)"></p>
-    <p class="note" data-i="cellNote"></p>
-    <div class="scroll"><table class="tbl"><tbody id="tbl"></tbody></table></div>
+        <div class="scroll"><table class="tbl"><tbody id="tbl"></tbody></table></div>
   </div>
 
   <!-- ===== QR ===== -->
   <div class="pane" id="p-qr" hidden>
     <h2 data-i="qrH"></h2>
-    <p class="note" data-i="qrNote"></p>
     <div class="card qrbox">
       <div class="qr"><img id="qrimg" src="/qr.svg" alt="QR-Code zur Zuhörerseite" style="width:100%;height:100%"></div>
       <div>
@@ -137,7 +131,7 @@
 <aside class="pv" id="pv">
   <div class="pvh"><b data-i="pvH"></b><button id="pvx" class="pvt" data-i="pvHide"></button></div>
   <div class="pvl" id="pvl"><svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3c-2.5 2.6-3.8 5.6-3.8 9s1.3 6.4 3.8 9"/></svg><button data-l="de">DE</button><button data-l="ar">AR</button><button data-l="ku">KU</button><button data-l="tr">TR</button><button data-l="en">EN</button></div>
-  <div class="pvf"><iframe id="pvi" title="Handy" src="/live?preview=1&amp;lang=de"></iframe></div>
+  <div class="pvf"><iframe id="pvi" title="Handy"></iframe></div>
   <div class="note" data-i="pvNote"></div>
 </aside>
 <button class="pvo" id="pvo" hidden data-i="pvShow"></button>
@@ -157,49 +151,49 @@ const isAr=s=>s.k!=='text';
 const tip=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tip.h);tip.h=setTimeout(()=>e.classList.remove('on'),2600)};
 const hint=t=>$('hint').textContent=t;
 
-let S=[],phase='wait',a=-1,t0=0,socket=null,lastCount=null,vrate=1,strandsNow=null,ver_='';
+let S=[],phase='wait',a=-1,t0=0,socket=null,lastCount=null,ver_='';
 /* ===================== Sprache des Steuerpults (Deutsch / Türkisch) ===================== */
 const D={
 de:{title:'Hutba Live · Steuerpult',notConn:'Nicht verbunden',login:'Anmelden',loginNote:'Das Passwort steht in den Einstellungen des Servers (ADMIN_PASSWORD).',pw:'Passwort',wrongPw:'Passwort falsch.',
  tabPrep:'1 · Vorbereiten',tabQr:'2 · QR-Code',tabLive:'3 · Live',start:'Hutba starten',end:'Hutba beenden',restart:'Neu starten',
  phWait:'Wartet auf Start',phLive:'Hutba läuft',phEnd:'Hutba beendet',tWait:'Die Handys zeigen „Die Hutba beginnt gleich“.',tEnd:'Die Handys zeigen die Abschlussnachricht.',
- running:'Läuft seit {t} · Mikrofon {m}',mOn:'an',mTest:'Test-Stimme',mOff:'aus',langsAria:'Zuhörer pro Sprache',withSnd:'{n} davon hören mit Ton',
- micStart:'Mikrofon starten',micStop:'Mikrofon stoppen',auto:'Automatisch mitlesen',heardL:'Erkannt:',heardInit:'Nach dem Start hört das Mikrofon zu und die Seite folgt dem Imam im Text.',listening:'Ich höre zu …',
+ running:'Läuft seit {t} · Mikrofon {m}',mOn:'an',mOff:'aus',langsAria:'Zuhörer pro Sprache',
+ micStart:'Mikrofon starten',micStop:'Mikrofon stoppen',auto:'Automatisch mitlesen',listening:'Ich höre zu …',
  offAlert:'Weicht vom Text ab: Die Handys warten, bis der Imam zum Text zurückkehrt.',posL:'Position',recit:'Rezitation',deviates:'weicht ab',sentOf:'Satz {a} von {n}',
- prev:'Zurück',next:'Weiter',keys:'Pfeiltasten ← → · Satz anklicken springt für alle',noText:'Noch kein Text. Unter „Vorbereiten“ die Hutba der Woche einfügen.',
- voice:'Vorlesestimme',slower:'Langsamer',faster:'Schneller',rate:'Grundtempo {r}×',voiceNote:'Hängt die Stimme hinter dem Imam, spricht sie automatisch schneller (bis +0,4).',nowRate:'Gerade: {x}',
- testSum:'Test als Zuhörer',testNote:'Eine Computerstimme liest die türkische Hutba wie der Imam vor, statt des Mikrofons. Öffne dazu /live auf deinem Handy und höre zu.',
- imam:'Imam',imSlow:'Imam-Stimme langsamer',imFast:'Imam-Stimme schneller',tempo:'Tempo {r}×',testStart:'Test starten',testStop:'Test beenden',
+ prev:'Zurück',next:'Weiter',
+
+
+
  prepH:'Hutba vorbereiten',prepNote:'Den türkischen Text der Woche einfügen (mit den arabischen Versen) und auf „Übersetzen“ klicken. Die KI zerlegt ihn in Sätze und übersetzt ihn ins Deutsche, Arabische, Kurdische und Englische.',
  trL:'Türkischer Text',deL:'Deutsche Fassung (optional, oder allein)',dePh:'Wenn es eine offizielle deutsche Fassung gibt, hier einfügen: dann wird sie statt der KI-Übersetzung genommen.',
  translate:'Übersetzen',clear:'Leeren',nS:'{n} Sätze',reading:'KI liest den Text …',progress:'{n} von ca. {e} Sätzen übersetzt',needText:'Bitte zuerst den Text der Hutba einfügen.',
  deOnly:'Nur deutsche Fassung: Die KI schreibt den türkischen Text dazu. Das Mitlesen klappt am besten mit dem echten türkischen Text der IGMG.',
- cellNote:'Jede Zelle in der Tabelle lässt sich anklicken und ändern. Änderungen gehen sofort an alle Handys.',trMean:'Türkische Bedeutung',src:'Quelle',
- qrH:'QR-Code zum Aufhängen',qrNote:'Der Code bleibt immer gleich. Einmal ausdrucken und an die Wand hängen.',qrH3:'Scannen, Sprache wählen, mitlesen',full:'Vollbild zeigen',copy:'Link kopieren',print:'Drucken',
+trMean:'Türkische Bedeutung',src:'Quelle',
+ qrH:'QR-Code zum Aufhängen',qrH3:'Scannen, Sprache wählen, mitlesen',full:'Vollbild zeigen',copy:'Link kopieren',print:'Drucken',
  ovH:'Hutba live übersetzt',ovNote:'Kamera aufs Handy, Code scannen',close:'Schließen',cfmH:'Alles leeren?',cfmP:'Text und Übersetzung werden gelöscht, auch auf den Handys.',cancel:'Abbrechen',cfmYes:'Ja, alles leeren',
  restored:'Text der Woche wiederhergestellt',translated:'{n} Sätze übersetzt',pressStart:'Erst „Hutba starten“ drücken',needPrep:'Erst unter „Vorbereiten“ einen Text übersetzen',started:'Hutba gestartet: alle Handys schalten um',ended:'Hutba beendet',
- noTts:'Dieser Browser kann nicht vorlesen',cleared:'Alles geleert',copied:'Link kopiert',conn:'Verbunden',lost:'Verbindung unterbrochen …',phones:'<b>{n}</b> Handys verbunden',phone1:'<b>1</b> Handy verbunden',
+cleared:'Alles geleert',copied:'Link kopiert',conn:'Verbunden',lost:'Verbindung unterbrochen …',phones:'<b>{n}</b> Handys verbunden',phone1:'<b>1</b> Handy verbunden',
  noSR:'Die Spracherkennung gibt es nur in Chrome oder Edge am Computer. Du kannst mit „Weiter“ von Hand steuern.',micDenied:'Mikrofon nicht erlaubt. Oben in der Adresszeile auf das Schloss klicken und das Mikrofon erlauben.',
  net:'Spracherkennung braucht Internet. Verbindung prüfen.',noMic:'Kein Mikrofon gefunden. Ist es angeschlossen?',version:'Version {v}',pvH:'Handy-Vorschau',pvHide:'Ausblenden',pvShow:'Handy-Vorschau',pvNote:'So sieht es auf den Handys aus. Zählt nicht als Zuhörer, ohne Ton.',ayet:'Ayet',hadis:'Hadis',dua:'Dua'},
 tr:{title:'Hutba Live · Kontrol Paneli',notConn:'Bağlı değil',login:'Giriş yap',loginNote:'Şifre sunucu ayarlarında yazılı (ADMIN_PASSWORD).',pw:'Şifre',wrongPw:'Şifre yanlış.',
  tabPrep:'1 · Hazırlık',tabQr:'2 · QR kod',tabLive:'3 · Canlı',start:'Hutbeyi başlat',end:'Hutbeyi bitir',restart:'Yeniden başlat',
  phWait:'Başlaması bekleniyor',phLive:'Hutbe devam ediyor',phEnd:'Hutbe bitti',tWait:'Telefonlarda „Hutbe birazdan başlıyor“ yazıyor.',tEnd:'Telefonlarda kapanış mesajı görünüyor.',
- running:'{t} süredir devam ediyor · Mikrofon {m}',mOn:'açık',mTest:'test sesi',mOff:'kapalı',langsAria:'Dile göre dinleyiciler',withSnd:'{n} kişi sesli dinliyor',
- micStart:'Mikrofonu başlat',micStop:'Mikrofonu durdur',auto:'Otomatik takip et',heardL:'Algılanan:',heardInit:'Başlattıktan sonra mikrofon dinler ve sayfa metinde imamı takip eder.',listening:'Dinliyorum …',
+ running:'{t} süredir devam ediyor · Mikrofon {m}',mOn:'açık',mOff:'kapalı',langsAria:'Dile göre dinleyiciler',
+ micStart:'Mikrofonu başlat',micStop:'Mikrofonu durdur',auto:'Otomatik takip et',listening:'Dinliyorum …',
  offAlert:'Metinden sapıldı: Telefonlar, imam metne dönene kadar bekliyor.',posL:'Konum',recit:'Tilavet',deviates:'metin dışı',sentOf:'Cümle {a} / {n}',
- prev:'Geri',next:'İleri',keys:'Ok tuşları ← → · Bir cümleye tıklamak herkes için oraya atlar',noText:'Henüz metin yok. Haftanın hutbesini „Hazırlık“ bölümüne yapıştırın.',
- voice:'Okuma sesi',slower:'Daha yavaş',faster:'Daha hızlı',rate:'Temel hız {r}×',voiceNote:'Ses imamın gerisinde kalırsa otomatik olarak hızlanır (en fazla +0,4).',nowRate:'Şu an: {x}',
- testSum:'Dinleyici olarak test',testNote:'Mikrofon yerine bir bilgisayar sesi Türkçe hutbeyi imam gibi okur. Telefonunuzda /live sayfasını açıp dinleyin.',
- imam:'İmam',imSlow:'İmam sesi daha yavaş',imFast:'İmam sesi daha hızlı',tempo:'Hız {r}×',testStart:'Testi başlat',testStop:'Testi bitir',
+ prev:'Geri',next:'İleri',
+
+
+
  prepH:'Hutbeyi hazırla',prepNote:'Haftanın Türkçe metnini (Arapça ayetlerle birlikte) yapıştırıp „Çevir“e tıklayın. Yapay zekâ metni cümlelere ayırır ve Almanca, Arapça, Kürtçe ve İngilizceye çevirir.',
  trL:'Türkçe metin',deL:'Almanca metin (isteğe bağlı veya tek başına)',dePh:'Resmî bir Almanca metin varsa buraya yapıştırın: yapay zekâ çevirisi yerine o kullanılır.',
  translate:'Çevir',clear:'Temizle',nS:'{n} cümle',reading:'Yapay zekâ metni okuyor …',progress:'Yaklaşık {e} cümleden {n} tanesi çevrildi',needText:'Lütfen önce hutbe metnini yapıştırın.',
  deOnly:'Sadece Almanca metin: Türkçe metni yapay zekâ yazar. Takip en iyi IGMG’nin orijinal Türkçe metniyle çalışır.',
- cellNote:'Tablodaki her hücreye tıklayıp değiştirebilirsiniz. Değişiklikler hemen tüm telefonlara gider.',trMean:'Türkçe meal',src:'Kaynak',
- qrH:'Asmak için QR kod',qrNote:'Kod hep aynı kalır. Bir kez yazdırıp duvara asın.',qrH3:'Tara, dilini seç, takip et',full:'Tam ekran göster',copy:'Bağlantıyı kopyala',print:'Yazdır',
+trMean:'Türkçe meal',src:'Kaynak',
+ qrH:'Asmak için QR kod',qrH3:'Tara, dilini seç, takip et',full:'Tam ekran göster',copy:'Bağlantıyı kopyala',print:'Yazdır',
  ovH:'Hutbe canlı çeviri',ovNote:'Telefon kamerasıyla kodu tarayın',close:'Kapat',cfmH:'Her şey silinsin mi?',cfmP:'Metin ve çeviri silinir, telefonlarda da.',cancel:'Vazgeç',cfmYes:'Evet, hepsini sil',
  restored:'Haftanın metni geri yüklendi',translated:'{n} cümle çevrildi',pressStart:'Önce „Hutbeyi başlat“a basın',needPrep:'Önce „Hazırlık“ bölümünde bir metin çevirin',started:'Hutbe başladı: tüm telefonlar geçiş yapıyor',ended:'Hutbe bitti',
- noTts:'Bu tarayıcı sesli okuyamıyor',cleared:'Her şey silindi',copied:'Bağlantı kopyalandı',conn:'Bağlandı',lost:'Bağlantı koptu …',phones:'<b>{n}</b> telefon bağlı',phone1:'<b>1</b> telefon bağlı',
+cleared:'Her şey silindi',copied:'Bağlantı kopyalandı',conn:'Bağlandı',lost:'Bağlantı koptu …',phones:'<b>{n}</b> telefon bağlı',phone1:'<b>1</b> telefon bağlı',
  noSR:'Ses tanıma sadece bilgisayarda Chrome veya Edge’de çalışır. „İleri“ ile elle ilerleyebilirsiniz.',micDenied:'Mikrofona izin verilmedi. Adres çubuğundaki kilide tıklayıp mikrofona izin verin.',
  net:'Ses tanıma internet gerektirir. Bağlantıyı kontrol edin.',noMic:'Mikrofon bulunamadı. Takılı mı?',version:'Sürüm {v}',pvH:'Telefon önizlemesi',pvHide:'Gizle',pvShow:'Telefon önizlemesi',pvNote:'Telefonlarda böyle görünür. Dinleyici olarak sayılmaz, ses yok.',ayet:'Ayet',hadis:'Hadis',dua:'Dua'}};
 let UI=localStorage.getItem('ui')==='tr'?'tr':'de';
@@ -218,19 +212,17 @@ function applyUi(){
 function connect(pw){
   socket=io({auth:{role:'admin',pw},transports:['websocket','polling']});
   socket.on('auth',ok=>{
-    if(!ok){localStorage.removeItem('pw');$('main').hidden=true;$('login').hidden=false;$('lerr').textContent=t('wrongPw');socket.close();return}
-    localStorage.setItem('pw',pw);$('login').hidden=true;$('main').hidden=false;
+    if(!ok){localStorage.removeItem('pw');$('main').hidden=true;document.body.classList.remove('in');$('login').hidden=false;$('lerr').textContent=t('wrongPw');socket.close();return}
+    localStorage.setItem('pw',pw);$('login').hidden=true;$('main').hidden=false;document.body.classList.add('in');pvStart();
   });
   socket.on('connect',()=>$('cnt').textContent=t('conn'));
   socket.on('disconnect',()=>$('cnt').textContent=t('lost'));
   socket.on('count',c=>{lastCount=c;showCount()});
-  socket.on('rate',r=>{vrate=r;showRate()});
-  socket.on('strands',o=>{strandsNow=o;showRate()});
   socket.on('state',d=>{
     const local=JSON.parse(localStorage.getItem('script')||'[]');
     /* Der kostenlose Server vergisst beim Einschlafen alles: dann stellt das Steuerpult den Text wieder her */
     if(!d.script.length&&local.length){sendScript(local);tip(t('restored'));return}
-    S=d.script;phase=d.phase;t0=d.t0;if(d.rate)vrate=d.rate;showRate();if(phase==='live'&&a<0)a=d.a;
+    S=d.script;phase=d.phase;t0=d.t0;if(phase==='live'&&a<0)a=d.a;
     buildMW();renderTbl();renderList();phaseUi();
   });
   socket.on('pos',d=>{if(d.phase!==phase){phase=d.phase;t0=d.t0;phaseUi();renderList()}});
@@ -294,7 +286,7 @@ function showPos(){
   $('conf').style.width=(VP.cur>=0?Math.round((VP.cur+1)/MW.length*100):0)+'%';
   $('confT').textContent=offNow()&&run()?(a>=0&&isAr(S[a])?t('recit'):t('deviates')):a>=0?t('sentOf',{a:a+1,n:S.length}):'–';
 }
-function showHeard(){const w=(finals+' '+partial).trim().split(/\s+/).filter(Boolean).slice(-16);$('heard').innerHTML=w.length?w.map((x,i)=>i===w.length-1?`<b>${esc(x)}</b>`:esc(x)).join(' '):t('listening')}
+function showHeard(){const w=(finals+' '+partial).trim().split(/\s+/).filter(Boolean).slice(-9);$('heard').innerHTML=w.length?w.map((x,i)=>i===w.length-1?`<b>${esc(x)}</b>`:esc(x)).join(' '):t('listening')}
 function karaoke(i){const c=VP.cur>=0?MW[VP.cur]:null,raw=RAW[i]||[];if(!c||c.i!==i)return esc(raw.join(' '));return raw.map((w,k)=>`<span class="w ${k<c.k?'rd':k===c.k?'cw':'up'}">${esc(w)}</span>`).join(' ')}
 function renderList(){
   $('alist').innerHTML=S.map((s,i)=>{
@@ -303,7 +295,7 @@ function renderList(){
     const main=isAr(s)?`<span class="ar">${esc(s.o)}</span>`:karaoke(i);
     const sub=isAr(s)?karaoke(i):esc(s.de);
     return `<button class="it ${c}" data-i="${i}"><span class="n">${i+1}</span><span><span class="t">${tag}${main}</span><span class="s">${sub}</span></span></button>`;
-  }).join('')||`<p class="note">${t('noText')}</p>`;
+  }).join('');
   const cur=$('alist').querySelector('.cur');
   if(cur&&renderList.last!==a){renderList.last=a;const l=$('alist');l.scrollTo({top:cur.offsetTop-l.offsetTop-80,behavior:'smooth'})}
 }
@@ -314,7 +306,7 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,[con
 /* ===================== Mikrofon (Spracherkennung von Chrome) ===================== */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null,micOn=false;
-const run=()=>micOn||!!imam;
+const run=()=>micOn;
 function startMic(){
   if(!SR){hint(t('noSR'));return}
   hint('');micOn=true;micUi();
@@ -341,7 +333,7 @@ function phaseUi(){
     $('timer').textContent=phase==='end'?t('tEnd'):t('tWait')}
 }
 const fmt=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
-setInterval(()=>{if(phase==='live')$('timer').textContent=t('running',{t:fmt(Date.now()-t0),m:micOn?t('mOn'):imam?t('mTest'):t('mOff')})},500);
+setInterval(()=>{if(phase==='live')$('timer').textContent=t('running',{t:fmt(Date.now()-t0),m:micOn?t('mOn'):t('mOff')})},500);
 function reset(){a=-1;P=VP={p:0,cur:-1,miss:0};HIST=[];finals='';partial='';lastPos=''}
 function startHutba(withMic=true){
   if(!S.length){tip(t('needPrep'));return}
@@ -349,46 +341,9 @@ function startHutba(withMic=true){
   if(withMic)startMic();   /* im selben Klick, sonst fragt der Browser nicht nach dem Mikrofon */
   tip(t('started'));
 }
-function endHutba(){stopMic();stopImam();phase='end';socket.emit('phase','end');phaseUi();renderList();tip(t('ended'))}
+function endHutba(){stopMic();phase='end';socket.emit('phase','end');phaseUi();renderList();tip(t('ended'))}
 $('go').onclick=()=>phase==='live'?endHutba():startHutba();
 
-/* ===================== Test: Computerstimme liest als Imam vor ===================== */
-let imam=null,imamR=.95;
-const plainAr=t=>t.replace(/[ؐ-ًؚ-ٰٟۖ-ۭ࣓-ࣿ]/g,'').replace(/ٱ/g,'ا');
-const pickV=l=>{const vs=speechSynthesis.getVoices();return vs.find(v=>v.lang.replace('_','-')===l)||vs.find(v=>v.lang.toLowerCase().startsWith(l.slice(0,2)))||null};
-if('speechSynthesis' in window)speechSynthesis.getVoices();
-function startImam(){
-  if(!('speechSynthesis' in window)){tip(t('noTts'));return}
-  stopMic();if(phase!=='live')startHutba(false);
-  const q=[];S.forEach(s=>{if(isAr(s)){q.push({t:s.o,lang:'ar-SA',ar:1});if(s.tr)q.push({t:s.tr,lang:'tr-TR'})}else q.push({t:s.o,lang:'tr-TR'})});
-  speechSynthesis.cancel();imam={q,p:0};$('ltb').textContent=t('testStop');imamNext();
-}
-function stopImam(){const m=imam;imam=null;if(m){clearTimeout(m.h);clearInterval(m.iv)}try{speechSynthesis.cancel()}catch(e){}$('ltb').textContent=t('testStart')}
-function imamNext(){const m=imam;if(!m)return;const it=m.q[m.p++];if(!it){stopImam();endHutba();return}m.it=it;m.i=0;imamSay(m,it,0)}
-/* läuft nach der Uhr wie ein echter Imam: wartet auf nichts; die Gerätestimme ist nur der Ton dazu */
-function imamSay(m,it,start){
-  const w=it.t.split(/\s+/).filter(Boolean),pw=it.ar?plainAr(it.t).split(/\s+/).filter(Boolean):w,tok=m.tok=(m.tok||0)+1;
-  let fin=false,ended=false,started=false,lastB=0,aw=start;
-  const feedW=n=>{if(imam!==m||m.tok!==tok)return;n=Math.min(n,w.length);if(n>m.i){m.i=n;onPartial(pw.slice(0,n).join(' '))}};
-  const done=()=>{if(fin||m.tok!==tok)return;fin=true;clearInterval(m.iv);if(imam!==m)return;if(!ended)try{speechSynthesis.cancel()}catch(e){}
-    feedW(w.length);onFinal(pw.join(' '));m.h=setTimeout(imamNext,0)};
-  const t=w.slice(start).join(' '),rate=imamR,wps=(it.ar?1.4:2.1)*rate,dur=(w.length-start)/wps*1000+250,t0_=performance.now();
-  clearInterval(m.iv);m.iv=setInterval(()=>{const el=performance.now()-t0_;feedW(start+Math.floor(el/1000*wps)+1);
-    if(el>=dur&&(ended||!started||(lastB&&performance.now()-lastB>1500)||aw<w.length-3||el>=dur*1.6))done()},200);
-  if(it.ar&&!pickV('ar-SA')){ended=true;return}
-  const u=new SpeechSynthesisUtterance(it.ar?plainAr(t):t);u.lang=it.lang;u.rate=rate;const v=pickV(it.lang);if(v)u.voice=v;
-  u.onstart=()=>{started=true};
-  u.onboundary=e=>{started=true;lastB=performance.now();if(e.name==='sentence')return;aw=start+t.slice(0,e.charIndex+1).split(/\s+/).filter(Boolean).length;feedW(aw)};
-  /* Stimme fertig: weiter, wenn es plausibel ist (Fehler ohne Ton, z. B. keine Stimme installiert, zählt nicht: dann gilt die Uhr) */
-  u.onend=u.onerror=()=>{ended=true;if(m.tok===tok&&performance.now()-t0_>=dur*.5)done()};
-  speechSynthesis.speak(u);
-}
-function setImamR(d){
-  imamR=Math.round(Math.min(2,Math.max(.6,imamR+d))*100)/100;$('imr').textContent=t('tempo',{r:nf(imamR)});
-  const m=imam;if(!m||!m.it||m.it.ar)return;m.tok++;clearInterval(m.iv);try{speechSynthesis.cancel()}catch(e){}imamSay(m,m.it,m.i);
-}
-$('imm').onclick=()=>setImamR(-.1);$('imp').onclick=()=>setImamR(.1);
-$('ltb').onclick=()=>imam?stopImam():startImam();
 
 /* ===================== Vorbereiten ===================== */
 /* grobe Schätzung der Satzzahl, nur für den Ladebalken */
@@ -430,18 +385,10 @@ function showCount(){
   const c=lastCount;if(c==null){$('cnt').textContent=t('notConn');return}
   const n=typeof c==='number'?c:c.n;$('cnt').innerHTML=n===1?t('phone1'):t('phones',{n});
   if(c&&c.by)$('langs').innerHTML=LN.map(([k,l])=>{const m=c.by[k]||{n:0,snd:0};
-    return `<div class="lc${m.n?'':' zero'}" title="${esc(t('withSnd',{n:m.snd}))}"><b>${m.n}</b><span><bdi>${l}</bdi>${m.snd?` · 🔊 ${m.snd}`:''}</span></div>`}).join('');
+    return `<div class="lc${m.n?'':' zero'}"><b>${m.n}</b><span><bdi>${l}</bdi></span></div>`}).join('');
 }
-function showRate(){
-  $('vrr').textContent=t('rate',{r:nf(vrate.toFixed(2))});
-  const o=strandsNow||{},x=LN.filter(([k])=>o[k]).map(([k,l])=>`<bdi>${l}</bdi> ${nf(o[k].rate.toFixed(2))}×`).join(' · ');
-  $('vnow').innerHTML=x&&phase==='live'?esc(t('nowRate',{x:'§'})).replace('§',x):'';
-}
-const setRate=d=>{vrate=Math.round(Math.min(1.3,Math.max(.8,vrate+d))*20)/20;showRate();if(socket)socket.emit('rate',vrate)};
-$('vrm').onclick=()=>setRate(-.05);$('vrp').onclick=()=>setRate(.05);
-function setUi(l){UI=l;localStorage.setItem('ui',l);applyUi();showCount();showRate();phaseUi();micUi();showPos();renderList();renderTbl();
-  $('imr').textContent=t('tempo',{r:nf(imamR)});$('ltb').textContent=imam?t('testStop'):t('testStart');
-  if(!finals&&!partial)$('heard').textContent=t('heardInit');if(ver_)$('ver').textContent=t('version',{v:ver_})}
+function setUi(l){UI=l;localStorage.setItem('ui',l);applyUi();showCount();phaseUi();micUi();showPos();renderList();renderTbl();
+  if(!finals&&!partial)$('heard').textContent='';if(ver_)$('ver').textContent=t('version',{v:ver_})}
 document.querySelectorAll('[data-ui]').forEach(b=>b.onclick=()=>setUi(b.dataset.ui));
 fetch('/api/version').then(r=>r.json()).then(d=>{ver_=d.version;$('ver').textContent=t('version',{v:ver_})}).catch(()=>{});
 setUi(UI);
@@ -451,7 +398,8 @@ let pvLang=localStorage.getItem('pvLang')||'de';
 const pvSet=l=>{pvLang=l;localStorage.setItem('pvLang',l);document.querySelectorAll('#pvl button').forEach(b=>b.classList.toggle('on',b.dataset.l===l));
   const w=$('pvi').contentWindow;if(w)w.postMessage({lang:l},location.origin)};
 document.querySelectorAll('#pvl button').forEach(b=>b.onclick=()=>pvSet(b.dataset.l));
-$('pvi').src='/live?preview=1&lang='+pvLang;$('pvi').onload=()=>pvSet(pvLang);pvSet(pvLang);
+function pvStart(){if(!$('pvi').src.includes('preview')){$('pvi').src='/live?preview=1&lang='+pvLang;$('pvi').onload=()=>pvSet(pvLang)}}
+pvSet(pvLang);
 const pvShow=on=>{$('pv').hidden=!on;$('pvo').hidden=on;localStorage.setItem('pvOff',on?'0':'1')};
 $('pvx').onclick=()=>pvShow(false);$('pvo').onclick=()=>pvShow(true);pvShow(localStorage.getItem('pvOff')!=='1');
 

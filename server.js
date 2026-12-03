@@ -383,14 +383,14 @@ function learnPace(from, to, now) {
   }
   if (to >= 0 && !reach[to]) reach[to] = now;
 }
-/* Geschwindigkeit für einen Satz: so schnell, dass die Stimme ungefähr mit dem Imam fertig wird (Grundtempo bis max. +0,4) */
+/* Geschwindigkeit für einen Satz: so schnell, dass die Stimme ungefähr mit dem Imam fertig wird (1,0 bis 1,9) */
 function pickRate(i, ms) {
-  const base = st.rate || 1, now = Date.now();
+  const base = 1, now = Date.now();
   const total = imamMs(i), late = now - (reach[i] || now);
   const avail = Math.max(total - late, total * 0.55, 800);
   let need = ms / avail;
-  if (st.a > i) need += 0.1;                 // Imam ist schon weiter: etwas zulegen
-  const r = Math.min(Math.max(base, need), Math.min(1.45, base + 0.4));
+  if (st.a > i) need += 0.15 * (st.a - i);    // Imam ist schon weiter: deutlich zulegen
+  const r = Math.min(Math.max(base, need), 1.9);   // bis fast doppelt so schnell, damit die Stimme den Imam nicht verliert
   return Math.round(r * 20) / 20;
 }
 function strandReset() {
@@ -459,10 +459,6 @@ io.on('connection', socket => {
       clearTimeout(socket.saveT); socket.saveT = setTimeout(save, 2000);
     });
     socket.on('prep', d => translate(socket, d || {}));
-    socket.on('rate', r => {
-      r = Math.round(Math.min(1.3, Math.max(0.8, Number(r) || 1)) * 20) / 20;
-      st.rate = r; save(); io.to('admin').emit('rate', r);
-    });
   } else {
     const preview = socket.handshake.auth?.role === 'preview';   // Handy-Vorschau im Steuerpult: zählt nicht mit
     socket.data.lang = 'de'; socket.data.snd = false;
