@@ -12,6 +12,11 @@
 .wrap{grid-template-columns:minmax(0,1fr);max-width:1000px}
 .top .cnt{margin-left:auto;color:var(--mute);font-size:14px}
 .top .cnt b{color:var(--ink)}
+.langs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.langs .lc{flex:1 1 120px;border:1px solid var(--line,#333);border-radius:12px;padding:8px 12px;display:flex;align-items:baseline;gap:8px}
+.langs .lc b{font-size:22px;color:var(--ink)}
+.langs .lc span{color:var(--mute);font-size:13px}
+.langs .lc.zero{opacity:.5}
 .login{max-width:380px;margin:12vh auto;padding:0 16px}
 .login input{width:100%;min-height:46px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0 12px}
 .lt{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-top:8px}
@@ -52,6 +57,7 @@
       <button class="pri go" id="go">Hutba starten</button>
       <div><b id="phase">Wartet auf Start</b><div class="note" id="timer">Die Handys zeigen „Die Hutba beginnt gleich“.</div></div>
     </div>
+    <div class="langs" id="langs" aria-label="Zuhörer pro Sprache"></div>
     <div class="card" style="margin-bottom:12px">
       <div class="row">
         <button class="mic" id="mic">Mikrofon starten</button>
@@ -132,7 +138,9 @@ function connect(pw){
   });
   socket.on('connect',()=>$('cnt').textContent='Verbunden');
   socket.on('disconnect',()=>$('cnt').textContent='Verbindung unterbrochen …');
-  socket.on('count',n=>$('cnt').innerHTML=`<b>${n}</b> ${n===1?'Handy':'Handys'} verbunden`);
+  socket.on('count',c=>{const n=typeof c==='number'?c:c.n;$('cnt').innerHTML=`<b>${n}</b> ${n===1?'Handy':'Handys'} verbunden`;
+    if(c&&c.by)$('langs').innerHTML=[['de','Deutsch'],['en','English'],['ar','العربية'],['ku','Kurdî'],['tr','Türkçe']].map(([k,t])=>{const m=c.by[k]||{n:0,snd:0};
+      return `<div class="lc${m.n?'':' zero'}" title="${m.snd} davon hören mit Ton"><b>${m.n}</b><span>${t}${m.snd?` · 🔊 ${m.snd}`:''}</span></div>`}).join('')});
   socket.on('state',d=>{
     const local=JSON.parse(localStorage.getItem('script')||'[]');
     /* Der kostenlose Server vergisst beim Einschlafen alles: dann stellt das Steuerpult den Text wieder her */

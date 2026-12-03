@@ -102,6 +102,30 @@ function getTts(text, lang) {
   if (!ttsJobs.has(f)) ttsJobs.set(f, synth(text, lang).then(buf => { fs.writeFileSync(f, buf); return f; }).finally(() => ttsJobs.delete(f)));
   return ttsJobs.get(f);
 }
+/* Länge einer MP3 in Millisekunden (Frames zählen), damit der Server weiß, wann ein Satz zu Ende gesprochen ist */
+const BR = { 1: [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], 2: [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160] };
+const SR = { 3: [44100, 48000, 32000], 2: [22050, 24000, 16000], 0: [11025, 12000, 8000] };
+function mp3Ms(b) {
+  let o = 0, ms = 0, frames = 0;
+  if (b.length > 10 && b.toString('latin1', 0, 3) === 'ID3') o = 10 + ((b[6] & 127) << 21 | (b[7] & 127) << 14 | (b[8] & 127) << 7 | (b[9] & 127));
+  while (o + 4 <= b.length) {
+    if (b[o] !== 0xff || (b[o + 1] & 0xe0) !== 0xe0) { o++; continue; }
+    const v = (b[o + 1] >> 3) & 3, layer = (b[o + 1] >> 1) & 3, bi = b[o + 2] >> 4, si = (b[o + 2] >> 2) & 3, pad = (b[o + 2] >> 1) & 1;
+    if (v === 1 || layer !== 1 || bi === 0 || bi === 15 || si === 3) { o++; continue; }
+    const br = BR[v === 3 ? 1 : 2][bi] * 1000, sr = SR[v][si], spf = v === 3 ? 1152 : 576;
+    const len = Math.floor((spf / 8) * br / sr) + pad;
+    if (len < 4) { o++; continue; }
+    ms += spf / sr * 1000; frames++; o += len;
+  }
+  return frames > 2 ? Math.round(ms) : 0;
+}
+const durs = new Map();
+async function ttsMs(text, lang) {
+  const f = await getTts(text, lang);
+  if (!durs.has(f)) { let ms = 0; try { ms = mp3Ms(fs.readFileSync(f)); } catch { } durs.set(f, ms || text.length * 70); }
+  return durs.get(f);
+}
+
 app.get('/tts/:ver/:lang/:i.mp3', async (req, res) => {
   const { lang } = req.params, i = Number(req.params.i);
   if (!GOOGLE_TTS_KEY || !TTS_LANG[lang] || Number(req.params.ver) !== st.ver || !st.script[i]) return res.sendStatus(404);
@@ -301,39 +325,100 @@ async function translate(socket, { tr, de }) {
 /* ---------- Echtzeit ---------- */
 const okPw = pw => ADMIN_PASSWORD && typeof pw === 'string' &&
   crypto.timingSafeEqual(crypto.createHash('sha256').update(pw).digest(), crypto.createHash('sha256').update(ADMIN_PASSWORD).digest());
-const listeners = () => io.sockets.adapter.rooms.get('hoerer')?.size || 0;
-const countToAdmins = () => io.to('admin').emit('count', listeners());
+const LANGS = ['de', 'en', 'ar', 'ku', 'tr'];
+function counts() {
+  const c = { n: 0, by: {} };
+  for (const l of LANGS) c.by[l] = { n: 0, snd: 0 };
+  for (const id of io.sockets.adapter.rooms.get('hoerer') || []) {
+    const so = io.sockets.sockets.get(id); if (!so) continue;
+    c.n++; const m = c.by[so.data.lang]; if (m) { m.n++; if (so.data.snd) m.snd++; }
+  }
+  return c;
+}
+let countT = null;
+const countToAdmins = () => { if (!countT) countT = setTimeout(() => { countT = null; io.to('admin').emit('count', counts()); }, 300); };
+
+/* ---------- Ein Strang pro Sprache ----------
+   Der Server entscheidet, welcher Satz in welcher Sprache gerade gesprochen wird und seit wann.
+   Alle Handys einer Sprache hören denselben Strang; wer dazukommt oder die Sprache wechselt, steigt mitten im Satz ein.
+   Regel: ein Satz läuft, höchstens einer wartet; kommt noch einer, wird abgebrochen und zum aktuellen gesprungen. */
+const strands = {};
+const strandMsg = l => { const x = strands[l]; return { ver: st.ver, lang: l, i: x ? x.i : -1, at: x ? x.at : 0, ms: x ? x.ms : 0, now: Date.now() }; };
+function strandReset() {
+  for (const l of Object.keys(strands)) { clearTimeout(strands[l].timer); delete strands[l]; }
+  for (const l of Object.keys(TTS_LANG)) io.to('l:' + l).emit('strand', strandMsg(l));
+}
+async function strandStart(l, i) {
+  const x = strands[l] || (strands[l] = { i: -1, at: 0, ms: 0, pend: null, timer: null, job: 0 });
+  clearTimeout(x.timer); x.pend = null;
+  const job = ++x.job, ver = st.ver;
+  x.loading = true;
+  let ms; try { ms = await ttsMs(ttsText(st.script[i], l), l); } catch (e) { console.error(e.message); ms = 0; }
+  if (job === x.job) x.loading = false;
+  if (job !== x.job || ver !== st.ver || st.phase !== 'live') return;
+  if (!ms) { x.i = -1; return strandNext(l); }
+  x.i = i; x.at = Date.now(); x.ms = ms;
+  io.to('l:' + l).emit('strand', strandMsg(l));
+  x.timer = setTimeout(() => { x.i = -1; strandNext(l); }, ms + 150);
+}
+function strandNext(l) {
+  const x = strands[l]; if (!x) return;
+  const p = x.pend; x.pend = null;
+  if (p != null && p <= st.a) strandStart(l, p);
+  else io.to('l:' + l).emit('strand', strandMsg(l));
+}
+function strandSay(i) {
+  if (!GOOGLE_TTS_KEY || st.phase !== 'live' || i < 0 || !st.script[i]) return;
+  for (const l of Object.keys(TTS_LANG)) {
+    if (!ttsText(st.script[i], l).trim()) continue;
+    const x = strands[l];
+    if (!x || (x.i < 0 && !x.loading)) strandStart(l, i);
+    else if (x.pend != null) strandStart(l, i);
+    else x.pend = i;
+  }
+}
 
 io.on('connection', socket => {
   const admin = socket.handshake.auth?.role === 'admin';
   if (admin) {
     if (!okPw(socket.handshake.auth.pw)) { socket.emit('auth', false); socket.disconnect(true); return; }
-    socket.join('admin'); socket.emit('auth', true); socket.emit('state', pub()); socket.emit('count', listeners());
+    socket.join('admin'); socket.emit('auth', true); socket.emit('state', pub()); socket.emit('count', counts());
 
     socket.on('script', arr => {
       const s = cleanScript(arr); if (!s) return;
       st.script = s; st.ver = Date.now();
       if (st.a >= s.length) st.a = s.length - 1;
-      save(); io.emit('state', pub()); warmTts(st.ver);
+      save(); strandReset(); io.emit('state', pub()); warmTts(st.ver);
     });
     socket.on('phase', p => {
       if (!['wait', 'live', 'end'].includes(p)) return;
       st.phase = p;
       if (p === 'live') { st.t0 = Date.now(); st.a = -1; st.frac = 0; }
-      save(); io.emit('pos', pos());
+      save(); strandReset(); io.emit('pos', pos());
     });
     socket.on('pos', d => {
       if (!d || st.phase !== 'live') return;
       const a = Math.max(-1, Math.min(st.script.length - 1, Math.trunc(Number(d.a))));
       const frac = Math.max(0, Math.min(1, Number(d.frac) || 0));
       if (Number.isNaN(a)) return;
+      const moved = a !== st.a;
       st.a = a; st.frac = frac; io.emit('pos', pos());
+      if (moved) strandSay(a);
       clearTimeout(socket.saveT); socket.saveT = setTimeout(save, 2000);
     });
     socket.on('prep', d => translate(socket, d || {}));
   } else {
+    socket.data.lang = 'de'; socket.data.snd = false;
     socket.join('hoerer'); socket.emit('state', pub()); countToAdmins();
-    socket.on('hello', () => socket.emit('state', pub()));
+    socket.on('hello', () => { socket.emit('state', pub()); if (TTS_LANG[socket.data.lang]) socket.emit('strand', strandMsg(socket.data.lang)); });
+    /* Handy meldet Sprache und Ton: zählen und an den passenden Strang hängen */
+    socket.on('me', d => {
+      const lang = LANGS.includes(d && d.lang) ? d.lang : 'de', snd = !!(d && d.snd);
+      if (lang !== socket.data.lang) socket.leave('l:' + socket.data.lang);
+      socket.data.lang = lang; socket.data.snd = snd; socket.join('l:' + lang);
+      if (TTS_LANG[lang]) socket.emit('strand', strandMsg(lang));
+      countToAdmins();
+    });
     socket.on('disconnect', countToAdmins);
   }
 });
