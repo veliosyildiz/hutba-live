@@ -65,7 +65,10 @@ app.get('/api/url', (req, res) => res.json({ url: (process.env.PUBLIC_URL || `${
 
 /* ---------- Vorlesestimme (Google Text-to-Speech), pro Satz und Sprache einmal erzeugt ---------- */
 const TTS_LANG = { de: 'de-DE', en: 'en-US', ar: 'ar-XA' };   // Kurdisch bietet Google nicht an: dort nur Text
-const ttsVoice = l => process.env['TTS_VOICE_' + l.toUpperCase()] || '';
+/* natürlichste Google-Stimmen (Chirp 3 HD, ruhige Männerstimme); lehnt Google eine ab, nimmt der Server die Standardstimme */
+const TTS_DEFAULT_VOICE = { de: 'de-DE-Chirp3-HD-Charon', en: 'en-US-Chirp3-HD-Charon', ar: 'ar-XA-Chirp3-HD-Charon' };
+const badVoice = new Set();
+const ttsVoice = l => { const v = process.env['TTS_VOICE_' + l.toUpperCase()] ?? TTS_DEFAULT_VOICE[l] ?? ''; return badVoice.has(v) ? '' : v; };
 const TTS_DIR = path.join(DATA, 'tts');
 fs.mkdirSync(TTS_DIR, { recursive: true });
 const ttsJobs = new Map();
@@ -81,7 +84,11 @@ async function synth(text, lang) {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ input: { text: text.slice(0, 4500) }, voice, audioConfig: { audioEncoding: 'MP3', speakingRate: Number(process.env.TTS_RATE || 1.05) } }),
   });
-  if (!r.ok) throw new Error('Google TTS ' + r.status + ': ' + (await r.text()).slice(0, 300));
+  if (!r.ok) {
+    const msg = (await r.text()).slice(0, 300);
+    if (r.status === 400 && voice.name) { console.warn('Stimme', voice.name, 'abgelehnt, nehme Standardstimme:', msg); badVoice.add(voice.name); return synth(text, lang); }
+    throw new Error('Google TTS ' + r.status + ': ' + msg);
+  }
   const j = await r.json();
   return Buffer.from(j.audioContent, 'base64');
 }
