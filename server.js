@@ -30,7 +30,7 @@ if (!GOOGLE_TTS_KEY) console.warn('Hinweis: GOOGLE_TTS_KEY fehlt. Die Handys les
 const KINDS = ['text', 'verse', 'hadith', 'dua'];
 const FIELDS = ['o', 'tr', 'ref', 'de', 'en', 'arb', 'ku'];
 const STATE_FILE = path.join(DATA, 'state.json');
-let st = { ver: 0, script: [], phase: 'wait', a: -1, frac: 0, t0: 0 };
+let st = { ver: 0, script: [], phase: 'wait', a: -1, frac: 0, t0: 0, rate: 1 };
 try { st = { ...st, ...JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')) }; } catch { /* erster Start */ }
 const save = () => fs.writeFile(STATE_FILE, JSON.stringify(st), () => {});
 
@@ -43,7 +43,7 @@ function cleanScript(arr) {
   }).filter(x => x.o.trim());
 }
 const isAr = s => s.k !== 'text';
-const pub = () => ({ ver: st.ver, script: st.script, phase: st.phase, a: st.a, frac: st.frac, t0: st.t0, tts: !!GOOGLE_TTS_KEY });
+const pub = () => ({ ver: st.ver, script: st.script, phase: st.phase, a: st.a, frac: st.frac, t0: st.t0, tts: !!GOOGLE_TTS_KEY, rate: st.rate });
 const pos = () => ({ ver: st.ver, phase: st.phase, a: st.a, frac: st.frac, t0: st.t0 });
 
 /* ---------- Web ---------- */
@@ -147,6 +147,25 @@ async function warmTts(ver) {
   console.log('Audios fertig für Version', ver);
 }
 
+/* Fehlermeldungen fürs Steuerpult, auf Deutsch und Türkisch */
+const ERR = {
+  nolist: ['Die KI hat keine Liste geliefert.', 'Yapay zekâ bir liste vermedi.'],
+  refused: ['Die KI hat die Übersetzung abgelehnt.', 'Yapay zekâ çeviriyi reddetti.'],
+  toolong: ['Der Text ist zu lang für einen Durchgang. Bitte in zwei Teilen übersetzen.', 'Metin tek seferde çevrilemeyecek kadar uzun. Lütfen iki parça hâlinde çevirin.'],
+  nomodel: ['Mit diesem Gemini-Schlüssel ist kein passendes Modell verfügbar.', 'Bu Gemini anahtarıyla uygun bir model yok.'],
+  badkey: ['Der Schlüssel für die KI stimmt nicht oder ist nicht freigeschaltet.', 'Yapay zekâ anahtarı yanlış veya etkin değil.'],
+  quota: ['Das Gemini-Kontingent bzw. Guthaben ist gerade aufgebraucht. In ein paar Minuten nochmal versuchen oder Guthaben aufladen.', 'Gemini kotası veya bakiyesi şu an bitti. Birkaç dakika sonra tekrar deneyin veya bakiye yükleyin.'],
+  overload: ['Die KI ist gerade überlastet ({x}). Bitte in einer Minute nochmal versuchen.', 'Yapay zekâ şu an aşırı yoğun ({x}). Lütfen bir dakika sonra tekrar deneyin.'],
+  blocked: ['Gemini hat den Text abgelehnt ({x}).', 'Gemini metni reddetti ({x}).'],
+  aborted: ['Gemini hat abgebrochen ({x}).', 'Gemini yarıda kesti ({x}).'],
+  other: ['Fehler bei der KI ({x}).', 'Yapay zekâ hatası ({x}).'],
+  nokey: ['Auf dem Server ist kein KI-Schlüssel eingetragen (GEMINI_API_KEY oder ANTHROPIC_API_KEY).', 'Sunucuda yapay zekâ anahtarı yok (GEMINI_API_KEY veya ANTHROPIC_API_KEY).'],
+  notext: ['Bitte zuerst den Text der Hutba einfügen.', 'Lütfen önce hutbe metnini yapıştırın.'],
+  nosent: ['Die KI hat keine Sätze geliefert.', 'Yapay zekâ hiç cümle vermedi.'],
+};
+const fail = (key, x = '') => Object.assign(new Error(ERR[key][0].replace('{x}', x)), { key, x });
+const msgFor = (e, ui) => e.key ? ERR[e.key][ui === 'tr' ? 1 : 0].replace('{x}', e.x || '') : e.message;
+
 /* ---------- Übersetzen mit Claude ---------- */
 const anthropic = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
 const PROMPT = (tr, de) => `Du bereitest eine Freitagspredigt (Hutba) für eine Live-Übersetzung vor.
@@ -177,7 +196,7 @@ ${de}`;
 
 function parseItems(raw) {
   const a = raw.indexOf('['), b = raw.lastIndexOf(']');
-  if (a < 0 || b < a) throw new Error('Die KI hat keine Liste geliefert.');
+  if (a < 0 || b < a) throw fail('nolist');
   const arr = JSON.parse(raw.slice(a, b + 1));
   return cleanScript(arr.filter(x => x && x.original).map(x => ({
     k: KINDS.includes(x.kind) ? x.kind : 'text', o: x.original, tr: x.tr || '', ref: x.ref || '',
@@ -206,8 +225,8 @@ async function viaClaude(prompt, onText) {
     stream = open(req);
   }
   const msg = await stream.finalMessage();
-  if (msg.stop_reason === 'refusal') throw new Error('Die KI hat die Übersetzung abgelehnt.');
-  if (msg.stop_reason === 'max_tokens') throw new Error('Der Text ist zu lang für einen Durchgang. Bitte in zwei Teilen übersetzen.');
+  if (msg.stop_reason === 'refusal') throw fail('refused');
+  if (msg.stop_reason === 'max_tokens') throw fail('toolong');
   return `Claude ${MODEL}, ${msg.usage.input_tokens} Eingabe- / ${msg.usage.output_tokens} Ausgabe-Tokens`;
 }
 
@@ -230,17 +249,17 @@ async function geminiCandidates() {
   const lite = flash.filter(n => /^gemini-\d+(\.\d+)?-flash-lite$/.test(n)).sort(byVer);
   geminiModels = [...new Set([...stable.slice(0, 2), ...other.slice(0, 2), ...lite.slice(0, 1)])];
   if (!geminiModels.length) geminiModels = ms.filter(n => n.startsWith('gemini')).slice(0, 3);
-  if (!geminiModels.length) throw new Error('Mit diesem Gemini-Schlüssel ist kein passendes Modell verfügbar.');
+  if (!geminiModels.length) throw fail('nomodel');
   console.log('Gemini-Modelle:', geminiModels.join(', '));
   return geminiModels;
 }
 function geminiError(status, body) {
   let msg = ''; try { msg = JSON.parse(body).error.message; } catch { msg = String(body).slice(0, 200); }
   console.error('Gemini', status, msg);
-  if (status === 400 && /API key/i.test(msg) || status === 401 || status === 403) return new Error('Der Gemini-Schlüssel stimmt nicht oder ist nicht freigeschaltet.');
-  const e = status === 429 ? new Error('Das kostenlose Gemini-Kontingent ist gerade ausgeschöpft. Bitte in ein paar Minuten nochmal.')
-    : status >= 500 ? new Error('Gemini ist gerade überlastet (' + status + '). Bitte in einer Minute nochmal versuchen.')
-    : new Error('Fehler bei Gemini (' + status + '): ' + msg);
+  if (status === 400 && /API key/i.test(msg) || status === 401 || status === 403) return fail('badkey');
+  const e = status === 429 ? fail('quota')
+    : status >= 500 ? fail('overload', status)
+    : fail('other', 'Gemini ' + status + ': ' + msg);
   e.retry = status === 429 || status === 404 || status >= 500;
   return e;
 }
@@ -270,11 +289,11 @@ async function geminiOnce(model, prompt, onText) {
         if (c.finishReason) finish = c.finishReason;
       }
       if (ev.usageMetadata) usage = ev.usageMetadata;
-      if (ev.promptFeedback && ev.promptFeedback.blockReason) throw new Error('Gemini hat den Text abgelehnt (' + ev.promptFeedback.blockReason + ').');
+      if (ev.promptFeedback && ev.promptFeedback.blockReason) throw fail('blocked', ev.promptFeedback.blockReason);
     }
   }
-  if (finish === 'MAX_TOKENS') throw new Error('Der Text ist zu lang für einen Durchgang. Bitte in zwei Teilen übersetzen.');
-  if (finish && finish !== 'STOP') throw new Error('Gemini hat abgebrochen (' + finish + ').');
+  if (finish === 'MAX_TOKENS') throw fail('toolong');
+  if (finish && finish !== 'STOP') throw fail('aborted', finish);
   return `Gemini ${model}` + (usage ? `, ${usage.promptTokenCount} Eingabe- / ${usage.candidatesTokenCount} Ausgabe-Tokens` : '');
 }
 /* Überlastung (503) oder Kontingent (429) kommen bei Gemini öfter vor: kurz warten, nochmal, dann das nächste Modell */
@@ -296,11 +315,11 @@ async function viaGemini(prompt, onText) {
   throw last;
 }
 
-async function translate(socket, { tr, de }) {
+async function translate(socket, { tr, de, ui }) {
   const use = GEMINI_API_KEY ? viaGemini : anthropic ? viaClaude : null;
-  if (!use) return socket.emit('prep:error', 'Auf dem Server ist kein KI-Schlüssel eingetragen (GEMINI_API_KEY oder ANTHROPIC_API_KEY).');
+  if (!use) return socket.emit('prep:error', msgFor(fail('nokey'), ui));
   tr = String(tr || '').slice(0, 60000); de = String(de || '').slice(0, 60000);
-  if (!tr.trim() && !de.trim()) return socket.emit('prep:error', 'Bitte zuerst den Text der Hutba einfügen.');
+  if (!tr.trim() && !de.trim()) return socket.emit('prep:error', msgFor(fail('notext'), ui));
   let text = '', done = 0;
   const onText = d => {
     if (d === null) { text = ''; done = 0; return; }   // neuer Versuch
@@ -311,15 +330,15 @@ async function translate(socket, { tr, de }) {
   try {
     const info = await use(tr.trim() ? PROMPT(tr, de) : PROMPT_DE(de), onText);
     const items = parseItems(text);
-    if (!items.length) throw new Error('Die KI hat keine Sätze geliefert.');
+    if (!items.length) throw fail('nosent');
     console.log(`Übersetzt: ${items.length} Sätze (${info})`);
     socket.emit('prep:done', items);
   } catch (e) {
     console.error('Übersetzen fehlgeschlagen:', e.message);
-    const m = e instanceof Anthropic.AuthenticationError ? 'Der API-Schlüssel für die KI stimmt nicht.'
-      : e instanceof Anthropic.RateLimitError ? 'Die KI ist gerade ausgelastet. Bitte in einer Minute nochmal.'
-      : e instanceof Anthropic.APIError ? 'Fehler bei der KI (' + (e.status || '?') + '). Bitte nochmal versuchen.'
-      : e.message;
+    const m = e instanceof Anthropic.AuthenticationError ? msgFor(fail('badkey'), ui)
+      : e instanceof Anthropic.RateLimitError ? msgFor(fail('overload', 429), ui)
+      : e instanceof Anthropic.APIError ? msgFor(fail('other', e.status || '?'), ui)
+      : msgFor(e, ui);
     socket.emit('prep:error', m);
   }
 }
@@ -345,10 +364,39 @@ const countToAdmins = () => { if (!countT) countT = setTimeout(() => { countT = 
    Alle Handys einer Sprache hören denselben Strang; wer dazukommt oder die Sprache wechselt, steigt mitten im Satz ein.
    Regel: ein Satz läuft, höchstens einer wartet; kommt noch einer, wird abgebrochen und zum aktuellen gesprungen. */
 const strands = {};
-const strandMsg = l => { const x = strands[l]; return { ver: st.ver, lang: l, i: x ? x.i : -1, at: x ? x.at : 0, ms: x ? x.ms : 0, now: Date.now() }; };
+const strandMsg = l => { const x = strands[l]; return { ver: st.ver, lang: l, i: x ? x.i : -1, at: x ? x.at : 0, ms: x ? x.ms : 0, rate: x ? x.rate : 1, now: Date.now() }; };
+const strandsToAdmins = () => { const o = {}; for (const l of Object.keys(TTS_LANG)) { const x = strands[l]; o[l] = x && x.i >= 0 ? { i: x.i, rate: x.rate } : null; } io.to('admin').emit('strands', o); };
+
+/* Tempo des Imams mitlernen: Wörter pro Sekunde aus den Sätzen, die er schon fertig gesprochen hat */
+let reach = [], imamWps = 2.2;
+const nWords = t => String(t || '').split(/\s+/).filter(Boolean).length;
+function imamMs(i) {
+  const s = st.script[i]; if (!s) return 4000;
+  const sec = isAr(s) ? nWords(s.o) / 1.3 + nWords(s.tr) / imamWps : nWords(s.o) / imamWps;
+  return Math.max(1500, sec * 1000);
+}
+function learnPace(from, to, now) {
+  if (to === from + 1 && reach[from] && st.script[from] && !isAr(st.script[from])) {
+    const d = now - reach[from], w = nWords(st.script[from].o);
+    if (d > 1500 && d < 90000 && w >= 3) imamWps = Math.min(4, Math.max(1, imamWps * 0.7 + (w / d * 1000) * 0.3));
+  }
+  if (to >= 0 && !reach[to]) reach[to] = now;
+}
+/* Geschwindigkeit für einen Satz: so schnell, dass die Stimme ungefähr mit dem Imam fertig wird (Grundtempo bis max. +0,4) */
+function pickRate(i, ms) {
+  const base = st.rate || 1, now = Date.now();
+  const total = imamMs(i), late = now - (reach[i] || now);
+  const avail = Math.max(total - late, total * 0.55, 800);
+  let need = ms / avail;
+  if (st.a > i) need += 0.1;                 // Imam ist schon weiter: etwas zulegen
+  const r = Math.min(Math.max(base, need), Math.min(1.45, base + 0.4));
+  return Math.round(r * 20) / 20;
+}
 function strandReset() {
+  reach = [];
   for (const l of Object.keys(strands)) { clearTimeout(strands[l].timer); delete strands[l]; }
   for (const l of Object.keys(TTS_LANG)) io.to('l:' + l).emit('strand', strandMsg(l));
+  strandsToAdmins();
 }
 async function strandStart(l, i) {
   const x = strands[l] || (strands[l] = { i: -1, at: 0, ms: 0, pend: null, timer: null, job: 0 });
@@ -359,15 +407,15 @@ async function strandStart(l, i) {
   if (job === x.job) x.loading = false;
   if (job !== x.job || ver !== st.ver || st.phase !== 'live') return;
   if (!ms) { x.i = -1; return strandNext(l); }
-  x.i = i; x.at = Date.now(); x.ms = ms;
-  io.to('l:' + l).emit('strand', strandMsg(l));
-  x.timer = setTimeout(() => { x.i = -1; strandNext(l); }, ms + 150);
+  x.rate = pickRate(i, ms); x.i = i; x.at = Date.now(); x.ms = Math.round(ms / x.rate);
+  io.to('l:' + l).emit('strand', strandMsg(l)); strandsToAdmins();
+  x.timer = setTimeout(() => { x.i = -1; strandNext(l); }, x.ms + 150);
 }
 function strandNext(l) {
   const x = strands[l]; if (!x) return;
   const p = x.pend; x.pend = null;
   if (p != null && p <= st.a) strandStart(l, p);
-  else io.to('l:' + l).emit('strand', strandMsg(l));
+  else { io.to('l:' + l).emit('strand', strandMsg(l)); strandsToAdmins(); }
 }
 function strandSay(i) {
   if (!GOOGLE_TTS_KEY || st.phase !== 'live' || i < 0 || !st.script[i]) return;
@@ -404,11 +452,16 @@ io.on('connection', socket => {
       const frac = Math.max(0, Math.min(1, Number(d.frac) || 0));
       if (Number.isNaN(a)) return;
       const moved = a !== st.a;
+      if (moved) learnPace(st.a, a, Date.now());
       st.a = a; st.frac = frac; io.emit('pos', pos());
       if (moved) strandSay(a);
       clearTimeout(socket.saveT); socket.saveT = setTimeout(save, 2000);
     });
     socket.on('prep', d => translate(socket, d || {}));
+    socket.on('rate', r => {
+      r = Math.round(Math.min(1.3, Math.max(0.8, Number(r) || 1)) * 20) / 20;
+      st.rate = r; save(); io.to('admin').emit('rate', r);
+    });
   } else {
     socket.data.lang = 'de'; socket.data.snd = false;
     socket.join('hoerer'); socket.emit('state', pub()); countToAdmins();

@@ -3,6 +3,14 @@
 Schema: **Hauptversion.Funktion.Korrektur**. Kleine Korrektur: 1.0.0 → 1.0.1. Neue Funktion: → 1.1.0. Großer Umbau: → 2.0.0.
 Die aktuelle Version steht unten rechts im Steuerpult.
 
+## 1.1.0
+- Steuerpult auf Deutsch oder Türkisch (oben rechts umschalten, Standard Deutsch).
+- Handy: Beim Öffnen zuerst die Sprache wählen; alle Texte auf dem Handy in der gewählten Sprache.
+- Reihenfolge der Sprachen: Deutsch, العربية, Kurdî, Türkçe, English.
+- Bei „Mit Ton“: Kopfhörer-Hinweis mit großem Ausrufezeichen, in der eigenen Sprache, dann Deutsch, dann Türkisch.
+- Vorlesestimme passt ihr Tempo automatisch an den Imam an (bis +0,4); Grundtempo im Steuerpult einstellbar.
+- Fehlermeldungen beim Übersetzen auf Deutsch oder Türkisch.
+
 ## 1.0.0
 Erste fertige Version:
 - Steuerpult: Hutba vorbereiten und mit KI übersetzen (Gemini), QR-Code, Live-Steuerung mit Mikrofon, Test als Zuhörer.
