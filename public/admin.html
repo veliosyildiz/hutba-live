@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hutba Live · Steuerpult</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+<style>
+.wrap{grid-template-columns:minmax(0,1fr);max-width:1000px}
+.top .cnt{margin-left:auto;color:var(--mute);font-size:14px}
+.top .cnt b{color:var(--ink)}
+.login{max-width:380px;margin:12vh auto;padding:0 16px}
+.login input{width:100%;min-height:46px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0 12px}
+.lt{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-top:8px}
+.ltd{margin-top:28px;border-top:1px solid var(--line);padding-top:10px}.ltd summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0}
+.ltc{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.imt{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}.imt button{border:0;background:none;min-height:36px;min-width:34px;padding:2px 6px;font-size:18px;font-weight:700}.imr{font-size:13px;white-space:nowrap}
+.tbl td.c{min-width:180px}
+.tbl .lab{display:block;font-size:12px;color:var(--mute);margin-top:6px}
+.tbl .ar,.tbl [data-f=arb]{font-family:Amiri,serif;direction:rtl;text-align:right}
+.mic.on{background:var(--red);border-color:var(--red);color:#fff}
+@media print{body>*:not(#ov){display:none!important}.ov{position:static;display:grid!important}#ovx{display:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M20 4a12 12 0 1 0 8 21A10 10 0 1 1 20 4z" fill="var(--green)"/><path d="M23 10l1.2 3.2 3.4.2-2.7 2.1.9 3.3-2.8-1.9-2.8 1.9.9-3.3-2.7-2.1 3.4-.2z" fill="var(--gold)"/></svg>Hutba Live · Steuerpult</div>
+  <div class="cnt" id="cnt">Nicht verbunden</div>
+</header>
+
+<div class="login" id="login" hidden>
+  <h2>Anmelden</h2>
+  <p class="note">Das Passwort steht in den Einstellungen des Servers (ADMIN_PASSWORD).</p>
+  <form id="lf"><input type="password" id="pw" autocomplete="current-password" aria-label="Passwort" placeholder="Passwort"><button class="pri" style="width:100%">Anmelden</button></form>
+  <p class="note" id="lerr" style="color:var(--warn)"></p>
+</div>
+
+<main class="wrap" id="main" hidden>
+<section>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="prep" aria-selected="false">1 · Vorbereiten</button>
+    <button role="tab" data-tab="qr" aria-selected="false">2 · QR-Code</button>
+    <button role="tab" data-tab="live" aria-selected="true">3 · Live</button>
+  </div>
+
+  <!-- ===== Live ===== -->
+  <div class="pane" id="p-live">
+    <div class="gobar">
+      <button class="pri go" id="go">Hutba starten</button>
+      <div><b id="phase">Wartet auf Start</b><div class="note" id="timer">Die Handys zeigen „Die Hutba beginnt gleich“.</div></div>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <div class="row">
+        <button class="mic" id="mic">Mikrofon starten</button>
+        <label style="margin:0;display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="auto" checked style="width:20px;height:20px"> Automatisch mitlesen</label>
+      </div>
+      <div style="margin-top:12px"><div class="note">Erkannt:</div><div class="heard" id="heard">Nach dem Start hört das Mikrofon zu und die Seite folgt dem Imam im Text.</div></div>
+      <div class="note" id="hint" style="margin-top:8px;color:var(--warn)"></div>
+      <div class="alert" id="off">Weicht vom Text ab: Die Handys warten, bis der Imam zum Text zurückkehrt.</div>
+      <div class="row" style="margin-top:10px"><span class="note">Position</span><div class="conf"><i id="conf"></i></div><span class="note" id="confT">–</span></div>
+    </div>
+    <div class="row" style="margin-bottom:10px">
+      <button id="prev">Zurück</button><button id="next" class="pri">Weiter</button>
+      <span class="keys">Pfeiltasten ← → · Satz anklicken springt für alle</span>
+    </div>
+    <div class="list" id="alist"></div>
+    <details class="ltd"><summary>Test als Zuhörer</summary><div class="lt">
+      <div class="note">Eine Computerstimme liest die türkische Hutba wie der Imam vor, statt des Mikrofons. Öffne dazu /live auf deinem Handy und höre zu.</div>
+      <div class="ltc"><span class="note">Imam</span><span class="imt"><button id="imm" aria-label="Imam-Stimme langsamer">−</button><span class="imr" id="imr">Tempo 0,95×</span><button id="imp" aria-label="Imam-Stimme schneller">+</button></span><button class="pri" id="ltb">Test starten</button></div>
+    </div></details>
+  </div>
+
+  <!-- ===== Vorbereiten ===== -->
+  <div class="pane" id="p-prep" hidden>
+    <h2>Hutba vorbereiten</h2>
+    <p class="note">Den türkischen Text der Woche einfügen (mit den arabischen Versen) und auf „Übersetzen“ klicken. Die KI zerlegt ihn in Sätze und übersetzt ihn ins Deutsche, Englische, Arabische und Kurdische.</p>
+    <div class="grid2">
+      <div><label for="tTr">Türkischer Text</label><textarea id="tTr" placeholder="Muhterem Müslümanlar! …"></textarea></div>
+      <div><label for="tDe">Deutsche Fassung (optional)</label><textarea id="tDe" placeholder="Wenn es eine offizielle deutsche Fassung gibt, hier einfügen: dann wird sie statt der KI-Übersetzung genommen."></textarea></div>
+    </div>
+    <div class="row" style="margin:12px 0">
+      <button class="pri" id="tr">Übersetzen</button>
+      <button id="clr">Leeren</button>
+      <span class="note" id="nS"></span>
+    </div>
+    <div class="prog" id="prog" hidden><div class="pbar" id="pbar"><i id="pfill"></i></div><span id="ptxt"></span></div>
+    <p class="note" id="perr" style="color:var(--warn)"></p>
+    <p class="note">Jede Zelle in der Tabelle lässt sich anklicken und ändern. Änderungen gehen sofort an alle Handys.</p>
+    <div class="scroll"><table class="tbl"><tbody id="tbl"></tbody></table></div>
+  </div>
+
+  <!-- ===== QR ===== -->
+  <div class="pane" id="p-qr" hidden>
+    <h2>QR-Code zum Aufhängen</h2>
+    <p class="note">Der Code bleibt immer gleich. Einmal ausdrucken und an die Wand hängen.</p>
+    <div class="card qrbox">
+      <div class="qr"><img id="qrimg" src="/qr.svg" alt="QR-Code zur Zuhörerseite" style="width:100%;height:100%"></div>
+      <div>
+        <h3>Scannen, Sprache wählen, mitlesen</h3>
+        <p class="url" id="url"></p>
+        <div class="row"><button class="pri" id="full">Vollbild zeigen</button><button id="cpU">Link kopieren</button><button id="prt">Drucken</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<div class="ov" id="ov"><h2>Hutba live übersetzt</h2><p class="note">Kamera aufs Handy, Code scannen</p><div class="qr"><img src="/qr.svg" alt="QR-Code" style="width:100%;height:100%"></div><button id="ovx">Schließen</button></div>
+<div class="ov md" id="cfm"><div class="box"><h3>Alles leeren?</h3><p>Text und Übersetzung werden gelöscht, auch auf den Handys.</p><div class="row" style="justify-content:flex-end"><button id="cfmNo">Abbrechen</button><button class="stop" id="cfmYes">Ja, alles leeren</button></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isAr=s=>s.k!=='text';
+const tip=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tip.h);tip.h=setTimeout(()=>e.classList.remove('on'),2600)};
+const hint=t=>$('hint').textContent=t;
+
+let S=[],phase='wait',a=-1,t0=0,socket=null;
+
+/* ===================== Verbindung + Anmeldung ===================== */
+function connect(pw){
+  socket=io({auth:{role:'admin',pw},transports:['websocket','polling']});
+  socket.on('auth',ok=>{
+    if(!ok){localStorage.removeItem('pw');$('main').hidden=true;$('login').hidden=false;$('lerr').textContent='Passwort falsch.';socket.close();return}
+    localStorage.setItem('pw',pw);$('login').hidden=true;$('main').hidden=false;
+  });
+  socket.on('connect',()=>$('cnt').textContent='Verbunden');
+  socket.on('disconnect',()=>$('cnt').textContent='Verbindung unterbrochen …');
+  socket.on('count',n=>$('cnt').innerHTML=`<b>${n}</b> ${n===1?'Handy':'Handys'} verbunden`);
+  socket.on('state',d=>{
+    const local=JSON.parse(localStorage.getItem('script')||'[]');
+    /* Der kostenlose Server vergisst beim Einschlafen alles: dann stellt das Steuerpult den Text wieder her */
+    if(!d.script.length&&local.length){sendScript(local);tip('Text der Woche wiederhergestellt');return}
+    S=d.script;phase=d.phase;t0=d.t0;if(phase==='live'&&a<0)a=d.a;
+    buildMW();renderTbl();renderList();phaseUi();
+  });
+  socket.on('pos',d=>{if(d.phase!==phase){phase=d.phase;t0=d.t0;phaseUi();renderList()}});
+  socket.on('prep:progress',n=>progress(n));
+  socket.on('prep:done',items=>{progress(-1);sendScript(items);if(phase!=='live')socket.emit('phase','wait');tip(items.length+' Sätze übersetzt');$('perr').textContent=''});
+  socket.on('prep:error',m=>{progress(-1);$('perr').textContent=m});
+}
+$('lf').onsubmit=e=>{e.preventDefault();$('lerr').textContent='';if(socket)socket.close();connect($('pw').value)};
+if(localStorage.getItem('pw'))connect(localStorage.getItem('pw'));else $('login').hidden=false;
+setInterval(()=>fetch('/ping',{cache:'no-store'}).catch(()=>{}),4*60*1000);   // Server während der Hutba wachhalten
+
+function sendScript(arr){S=arr;localStorage.setItem('script',JSON.stringify(arr));socket.emit('script',arr)}
+
+/* ===================== Mitlesen: Wort-Zeiger im Manuskript ===================== */
+const norm=t=>String(t).toLocaleLowerCase('tr').normalize('NFD').replace(/[̀-ًͯ-ٰٟ]/g,'').replace(/ı/g,'i').replace(/[أإآ]/g,'ا').replace(/[^\p{L}\p{N}\s]/gu,' ');
+const toks=t=>norm(t).split(/\s+/).filter(w=>w.length>1);
+function lev(x,y){const m=x.length,n=y.length;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(x[i-1]===y[j-1]?0:1));p=c}return p[n]}
+function wsim(x,y){if(x===y)return 1;if(x.length>=4&&y.length>=4&&x.slice(0,4)===y.slice(0,4))return .8;const r=1-lev(x,y)/Math.max(x.length,y.length);return r>=.72?r:0}
+let MW=[],RAW=[];
+function buildMW(){MW=[];RAW=S.map((s,i)=>(isAr(s)?s.tr:s.o).split(/\s+/).filter(Boolean).map((raw,k)=>{const n=toks(raw)[0]||'';if(n)MW.push({n,i,k});return raw}))}
+/* ein gesprochenes Wort: kurz voraus suchen; nach mehreren Fehlschlägen über die letzten Wörter neu verankern */
+function step(ptr,n,hist){
+  let best=-1,bs=0;
+  for(let j=ptr.p;j<Math.min(MW.length,ptr.p+20);j++){if(n.length<=3&&j-ptr.p>1)break;const v=wsim(n,MW[j].n)-.01*(j-ptr.p);if(v>bs){bs=v;best=j}}
+  if(best>=0&&bs>=.7)return{p:best+1,cur:best,miss:0};
+  const q={p:ptr.p,cur:ptr.cur,miss:ptr.miss+1};
+  if(q.miss>=3&&hist.length>=3){const h=hist.slice(-4);let bj=-1,bsc=0;
+    for(let j=h.length-1;j<MW.length;j++){let v=0;for(let t=0;t<h.length;t++)v+=wsim(h[t],MW[j-h.length+1+t].n);if(v>bsc){bsc=v;bj=j}}
+    if(bsc>=h.length*.68)return{p:bj+1,cur:bj,miss:0}}
+  return q;
+}
+function feed(ptr,words,hist){for(const n of words){hist.push(n);ptr=step(ptr,n,hist)}return ptr}
+let P={p:0,cur:-1,miss:0},VP=P,HIST=[],finals='',partial='';
+const offNow=()=>VP.miss>=5;
+function onPartial(text){partial=text;VP=feed({...P},toks(text),HIST.slice());syncUpdate(false);showHeard()}
+function onFinal(text){finals+=' '+text;partial='';P=feed(P,toks(text),HIST);VP=P;syncUpdate(true);showHeard()}
+function syncUpdate(commit){
+  /* Arabische Rezitation erkennen, schon während sie läuft: Satz davor fast fertig, als Nächstes ein Vers,
+     und die gehörten Wörter passen nicht → Vers-Block zeigen. Die türkische Bedeutung danach gehört zum selben Block. */
+  const R=commit?P:VP;
+  if(R.miss>=3&&a>=0&&a+1<S.length&&isAr(S[a+1])&&R.cur>=0&&MW[R.cur].i===a&&MW[R.cur].k>=RAW[a].length*.7){
+    const j=MW.findIndex(m=>m.i===a+1);if(j>=0)P=VP={p:j,cur:j,miss:0};
+  }
+  if($('auto').checked&&VP.cur>=0&&phase==='live'){const m=MW[VP.cur];a=m.i;sendPos((m.k+1)/RAW[a].length)}
+  $('off').classList.toggle('on',offNow()&&run()&&!(a>=0&&isAr(S[a])));
+  showPos();renderList();
+}
+let lastPos='',posT=0,posQ=null;
+function sendPos(frac){
+  const k=a+':'+frac.toFixed(2);if(k===lastPos)return;lastPos=k;posQ={a,frac};
+  const now=Date.now();if(now-posT>=120){posT=now;socket.emit('pos',posQ);posQ=null}
+  else{clearTimeout(sendPos.h);sendPos.h=setTimeout(()=>{if(posQ){posT=Date.now();socket.emit('pos',posQ);posQ=null}},120)}
+}
+function setActive(i){
+  if(phase!=='live'){tip('Erst „Hutba starten“ drücken');return}
+  i=Math.max(0,Math.min(S.length-1,i));a=i;
+  const j=MW.findIndex(m=>m.i===i);if(j>=0)P=VP={p:j,cur:j,miss:0};
+  lastPos='';sendPos(0);showPos();renderList();
+}
+function showPos(){
+  $('conf').style.width=(VP.cur>=0?Math.round((VP.cur+1)/MW.length*100):0)+'%';
+  $('confT').textContent=offNow()&&run()?(a>=0&&isAr(S[a])?'Rezitation':'weicht ab'):a>=0?`Satz ${a+1} von ${S.length}`:'–';
+}
+function showHeard(){const w=(finals+' '+partial).trim().split(/\s+/).filter(Boolean).slice(-16);$('heard').innerHTML=w.length?w.map((x,i)=>i===w.length-1?`<b>${esc(x)}</b>`:esc(x)).join(' '):'Ich höre zu …'}
+function karaoke(i){const c=VP.cur>=0?MW[VP.cur]:null,raw=RAW[i]||[];if(!c||c.i!==i)return esc(raw.join(' '));return raw.map((w,k)=>`<span class="w ${k<c.k?'rd':k===c.k?'cw':'up'}">${esc(w)}</span>`).join(' ')}
+function renderList(){
+  $('alist').innerHTML=S.map((s,i)=>{
+    const c=i<a?'done':i===a?'cur':i===a+1?'nx':'';
+    const tag=isAr(s)?`<span class="tag">${s.k==='hadith'?'Hadis':s.k==='dua'?'Dua':'Ayet'}</span>`:'';
+    const main=isAr(s)?`<span class="ar">${esc(s.o)}</span>`:karaoke(i);
+    const sub=isAr(s)?karaoke(i):esc(s.de);
+    return `<button class="it ${c}" data-i="${i}"><span class="n">${i+1}</span><span><span class="t">${tag}${main}</span><span class="s">${sub}</span></span></button>`;
+  }).join('')||'<p class="note">Noch kein Text. Unter „Vorbereiten“ die Hutba der Woche einfügen.</p>';
+  const cur=$('alist').querySelector('.cur');
+  if(cur&&renderList.last!==a){renderList.last=a;const l=$('alist');l.scrollTo({top:cur.offsetTop-l.offsetTop-80,behavior:'smooth'})}
+}
+$('alist').onclick=e=>{const b=e.target.closest('.it[data-i]');if(b)setActive(+b.dataset.i)};
+$('prev').onclick=()=>setActive(a-1);$('next').onclick=()=>setActive(a+1);
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,[contenteditable]'))return;if(e.key==='ArrowRight'){e.preventDefault();setActive(a+1)}if(e.key==='ArrowLeft'){e.preventDefault();setActive(a-1)}});
+
+/* ===================== Mikrofon (Spracherkennung von Chrome) ===================== */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,micOn=false;
+const run=()=>micOn||!!imam;
+function startMic(){
+  if(!SR){hint('Die Spracherkennung gibt es nur in Chrome oder Edge am Computer. Du kannst mit „Weiter“ von Hand steuern.');return}
+  hint('');micOn=true;micUi();
+  rec=new SR();rec.lang='tr-TR';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=1;
+  rec.onresult=e=>{let it='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)onFinal(r[0].transcript);else it+=r[0].transcript}if(it)onPartial(it)};
+  rec.onerror=e=>{
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){micOn=false;micUi();hint('Mikrofon nicht erlaubt. Oben in der Adresszeile auf das Schloss klicken und das Mikrofon erlauben.')}
+    else if(e.error==='network')hint('Spracherkennung braucht Internet. Verbindung prüfen.');
+    else if(e.error==='audio-capture'){micOn=false;micUi();hint('Kein Mikrofon gefunden. Ist es angeschlossen?')}
+  };
+  /* Chrome beendet die Erkennung nach einer Weile von selbst: sofort neu starten, solange das Mikrofon an sein soll */
+  rec.onend=()=>{if(micOn&&rec){try{rec.start()}catch(e){setTimeout(()=>{if(micOn)try{rec.start()}catch(e){}},400)}}};
+  try{rec.start()}catch(e){}
+}
+function stopMic(){micOn=false;const r=rec;rec=null;try{r&&r.stop()}catch(e){}micUi()}
+function micUi(){$('mic').textContent=micOn?'Mikrofon stoppen':'Mikrofon starten';$('mic').classList.toggle('on',micOn);if(!micOn)$('off').classList.remove('on')}
+$('mic').onclick=()=>{if(micOn)stopMic();else{if(phase!=='live')startHutba();else startMic()}};
+
+/* ===================== Hutba starten / beenden ===================== */
+function phaseUi(){
+  const g=$('go');
+  if(phase==='live'){g.textContent='Hutba beenden';g.className='pri go end';$('phase').textContent='Hutba läuft'}
+  else{g.textContent=phase==='end'?'Neu starten':'Hutba starten';g.className='pri go';$('phase').textContent=phase==='end'?'Hutba beendet':'Wartet auf Start';
+    $('timer').textContent=phase==='end'?'Die Handys zeigen die Abschlussnachricht.':'Die Handys zeigen „Die Hutba beginnt gleich“.'}
+}
+const fmt=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+setInterval(()=>{if(phase==='live')$('timer').textContent=`Läuft seit ${fmt(Date.now()-t0)} · Mikrofon ${micOn?'an':imam?'Test-Stimme':'aus'}`},500);
+function reset(){a=-1;P=VP={p:0,cur:-1,miss:0};HIST=[];finals='';partial='';lastPos=''}
+function startHutba(withMic=true){
+  if(!S.length){tip('Erst unter „Vorbereiten“ einen Text übersetzen');return}
+  reset();phase='live';t0=Date.now();socket.emit('phase','live');phaseUi();renderList();showPos();
+  if(withMic)startMic();   /* im selben Klick, sonst fragt der Browser nicht nach dem Mikrofon */
+  tip('Hutba gestartet: alle Handys schalten um');
+}
+function endHutba(){stopMic();stopImam();phase='end';socket.emit('phase','end');phaseUi();renderList();tip('Hutba beendet')}
+$('go').onclick=()=>phase==='live'?endHutba():startHutba();
+
+/* ===================== Test: Computerstimme liest als Imam vor ===================== */
+let imam=null,imamR=.95;
+const plainAr=t=>t.replace(/[ؐ-ًؚ-ٰٟۖ-ۭ࣓-ࣿ]/g,'').replace(/ٱ/g,'ا');
+const pickV=l=>{const vs=speechSynthesis.getVoices();return vs.find(v=>v.lang.replace('_','-')===l)||vs.find(v=>v.lang.toLowerCase().startsWith(l.slice(0,2)))||null};
+if('speechSynthesis' in window)speechSynthesis.getVoices();
+function startImam(){
+  if(!('speechSynthesis' in window)){tip('Dieser Browser kann nicht vorlesen');return}
+  stopMic();if(phase!=='live')startHutba(false);
+  const q=[];S.forEach(s=>{if(isAr(s)){q.push({t:s.o,lang:'ar-SA',ar:1});if(s.tr)q.push({t:s.tr,lang:'tr-TR'})}else q.push({t:s.o,lang:'tr-TR'})});
+  speechSynthesis.cancel();imam={q,p:0};$('ltb').textContent='Test beenden';imamNext();
+}
+function stopImam(){const m=imam;imam=null;if(m){clearTimeout(m.h);clearInterval(m.iv)}try{speechSynthesis.cancel()}catch(e){}$('ltb').textContent='Test starten'}
+function imamNext(){const m=imam;if(!m)return;const it=m.q[m.p++];if(!it){stopImam();endHutba();return}m.it=it;m.i=0;imamSay(m,it,0)}
+/* läuft nach der Uhr wie ein echter Imam: wartet auf nichts; die Gerätestimme ist nur der Ton dazu */
+function imamSay(m,it,start){
+  const w=it.t.split(/\s+/).filter(Boolean),pw=it.ar?plainAr(it.t).split(/\s+/).filter(Boolean):w,tok=m.tok=(m.tok||0)+1;
+  let fin=false,ended=false,started=false,lastB=0,aw=start;
+  const feedW=n=>{if(imam!==m||m.tok!==tok)return;n=Math.min(n,w.length);if(n>m.i){m.i=n;onPartial(pw.slice(0,n).join(' '))}};
+  const done=()=>{if(fin||m.tok!==tok)return;fin=true;clearInterval(m.iv);if(imam!==m)return;if(!ended)try{speechSynthesis.cancel()}catch(e){}
+    feedW(w.length);onFinal(pw.join(' '));m.h=setTimeout(imamNext,0)};
+  const t=w.slice(start).join(' '),rate=imamR,wps=(it.ar?1.4:2.1)*rate,dur=(w.length-start)/wps*1000+250,t0_=performance.now();
+  clearInterval(m.iv);m.iv=setInterval(()=>{const el=performance.now()-t0_;feedW(start+Math.floor(el/1000*wps)+1);
+    if(el>=dur&&(ended||!started||(lastB&&performance.now()-lastB>1500)||aw<w.length-3||el>=dur*1.6))done()},200);
+  if(it.ar&&!pickV('ar-SA')){ended=true;return}
+  const u=new SpeechSynthesisUtterance(it.ar?plainAr(t):t);u.lang=it.lang;u.rate=rate;const v=pickV(it.lang);if(v)u.voice=v;
+  u.onstart=()=>{started=true};
+  u.onboundary=e=>{started=true;lastB=performance.now();if(e.name==='sentence')return;aw=start+t.slice(0,e.charIndex+1).split(/\s+/).filter(Boolean).length;feedW(aw)};
+  /* Stimme fertig: weiter, wenn es plausibel ist (Fehler ohne Ton, z. B. keine Stimme installiert, zählt nicht: dann gilt die Uhr) */
+  u.onend=u.onerror=()=>{ended=true;if(m.tok===tok&&performance.now()-t0_>=dur*.5)done()};
+  speechSynthesis.speak(u);
+}
+function setImamR(d){
+  imamR=Math.round(Math.min(2,Math.max(.6,imamR+d))*100)/100;$('imr').textContent='Tempo '+String(imamR).replace('.',',')+'×';
+  const m=imam;if(!m||!m.it||m.it.ar)return;m.tok++;clearInterval(m.iv);try{speechSynthesis.cancel()}catch(e){}imamSay(m,m.it,m.i);
+}
+$('imm').onclick=()=>setImamR(-.1);$('imp').onclick=()=>setImamR(.1);
+$('ltb').onclick=()=>imam?stopImam():startImam();
+
+/* ===================== Vorbereiten ===================== */
+/* grobe Schätzung der Satzzahl, nur für den Ladebalken */
+const estimate=t=>Math.max(1,(String(t).match(/[.!?…]+(\s|$)/g)||[]).length);
+let est=1;
+function progress(n){
+  const pr=$('prog');
+  if(n<0){pr.hidden=true;$('tr').disabled=false;return}
+  pr.hidden=false;$('tr').disabled=true;
+  if(n===0){$('pbar').classList.add('ind');$('ptxt').textContent='KI liest den Text …';return}
+  $('pbar').classList.remove('ind');const p=Math.min(97,Math.round(n/est*100));$('pfill').style.width=p+'%';$('ptxt').textContent=`${n} von ca. ${est} Sätzen übersetzt`;
+}
+$('tr').onclick=()=>{
+  const tr=$('tTr').value.trim();if(!tr){$('perr').textContent='Bitte zuerst den türkischen Text einfügen.';return}
+  $('perr').textContent='';est=estimate(tr);progress(0);socket.emit('prep',{tr,de:$('tDe').value})
+};
+$('clr').onclick=()=>$('cfm').classList.add('on');
+$('cfmNo').onclick=()=>$('cfm').classList.remove('on');
+$('cfmYes').onclick=()=>{$('cfm').classList.remove('on');$('tTr').value='';$('tDe').value='';sendScript([]);tip('Alles geleert')};
+const F=[['de','Deutsch'],['en','English'],['arb','العربية'],['ku','Kurdî']];
+function renderTbl(){
+  $('nS').textContent=S.length?S.length+' Sätze':'';
+  $('tbl').innerHTML=S.map((s,i)=>`<tr data-i="${i}"><td>${i+1}</td><td class="c">${isAr(s)?`<span class="tag">${s.k==='hadith'?'Hadis':s.k==='dua'?'Dua':'Ayet'}</span><div class="ar" contenteditable data-f="o">${esc(s.o)}</div><span class="lab">Türkische Bedeutung</span><div contenteditable data-f="tr">${esc(s.tr)}</div><span class="lab">Quelle</span><div contenteditable data-f="ref">${esc(s.ref)}</div>`:`<div contenteditable data-f="o">${esc(s.o)}</div>`}</td><td class="c">${F.filter(([f])=>!(isAr(s)&&f==='arb')).map(([f,l])=>`<span class="lab">${l}</span><div contenteditable data-f="${f}">${esc(s[f])}</div>`).join('')}</td></tr>`).join('');
+}
+$('tbl').addEventListener('input',e=>{
+  const c=e.target.closest('[data-f]'),r=e.target.closest('tr[data-i]');if(!c||!r)return;
+  const i=+r.dataset.i;S[i]={...S[i],[c.dataset.f]:c.innerText.trim()};
+  clearTimeout(renderTbl.h);renderTbl.h=setTimeout(()=>{sendScript(S);buildMW();renderList()},900);
+});
+
+/* ===================== QR ===================== */
+fetch('/api/url').then(r=>r.json()).then(d=>{$('url').textContent=d.url;$('cpU').onclick=()=>navigator.clipboard.writeText(d.url).then(()=>tip('Link kopiert'),()=>tip(d.url))}).catch(()=>{});
+$('full').onclick=()=>$('ov').classList.add('on');$('ovx').onclick=()=>$('ov').classList.remove('on');
+$('prt').onclick=()=>{$('ov').classList.add('on');setTimeout(()=>window.print(),100)};
+
+/* ===================== Reiter ===================== */
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));['live','prep','qr'].forEach(p=>$('p-'+p).hidden=p!==b.dataset.tab)});
+}
+</script>
+</body>
+</html>

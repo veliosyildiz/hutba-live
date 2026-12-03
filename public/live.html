@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050606">
+<title>Hutba Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+<style>
+/* Zuhörerseite: das „Handy“ der Vorschau, hier bildschirmfüllend */
+html,body{height:100%;overflow:hidden}
+.ph{position:fixed;inset:0;display:flex;flex-direction:column;background:#000;padding-bottom:env(safe-area-inset-bottom)}
+.phh{padding:max(14px,env(safe-area-inset-top)) 16px 10px}
+.pht{display:flex;align-items:center;font-weight:700;font-size:18px}
+.live{margin-left:auto;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px;font-weight:600}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px var(--glow)}
+.live.off{color:#ff6b6b}.live.off .dot{background:#e5484d;box-shadow:0 0 0 4px rgba(229,72,77,.22)}
+.feed{max-width:720px;width:100%;margin:0 auto}
+.wl{text-align:center}
+.wl.bad{color:var(--warn)}
+.gate{position:fixed}
+.gate h3{font-size:24px;margin:0}
+.gate p{color:var(--mute);margin:0 0 8px}
+.gate select{min-height:48px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);padding:8px 10px;font-size:17px}
+</style>
+</head>
+<body>
+<div class="ph">
+  <div class="phh">
+    <div class="pht">Cuma Hutbesi<span class="live off" id="lvb"><span class="dot"></span><span id="lvt">Offline</span></span></div>
+    <div class="phc">
+      <select id="lang" aria-label="Sprache">
+        <option value="de">Deutsch</option><option value="en">English</option><option value="ar">العربية</option><option value="ku">Kurdî</option><option value="tr">Türkçe (Original)</option>
+      </select>
+      <button id="setb" aria-expanded="false" aria-controls="phset">⚙ Einstellungen</button>
+    </div>
+    <div id="phset" hidden>
+      <div class="phc">
+        <button id="snd">Ton aus</button>
+        <button id="org" aria-pressed="false">Original</button>
+        <button id="fm" aria-label="Schrift kleiner">A−</button><button id="fp" aria-label="Schrift größer">A+</button>
+      </div>
+    </div>
+  </div>
+  <div class="feed" id="feed" aria-live="polite"></div>
+  <button class="jump" id="jump">Zum aktuellen Satz</button>
+  <div class="wl" id="wl">Verbinde …</div>
+  <div class="gate" id="gate">
+    <h3>Willkommen zur Hutba</h3>
+    <p>Wähle deine Sprache. Mit Ton liest eine Stimme die Übersetzung vor (am besten mit Kopfhörern).</p>
+    <select id="glang" aria-label="Sprache">
+      <option value="de">Deutsch</option><option value="en">English</option><option value="ar">العربية</option><option value="ku">Kurdî</option><option value="tr">Türkçe (Original)</option>
+    </select>
+    <button class="pri" id="gOn">Mit Ton</button>
+    <button id="gOff">Nur lesen</button>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isAr=s=>s.k!=='text';
+const MOON='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M20 4a12 12 0 1 0 8 21A10 10 0 1 1 20 4z" fill="var(--green)"/><path d="M23 10l1.2 3.2 3.4.2-2.7 2.1.9 3.3-2.8-1.9-2.8 1.9.9-3.3-2.7-2.1 3.4-.2z" fill="var(--gold)"/></svg>';
+const VOICE={de:'de-DE',en:'en-US',ar:'ar-SA'};
+
+let S=[],ver=0,phase='wait',a=-1,frac=0,tts=false,online=false;
+const L={lang:localStorage.getItem('lang')||'de',snd:false,org:localStorage.getItem('org')==='1',fs:Number(localStorage.getItem('fs'))||1,scroll:0};
+
+/* ---------- Text ---------- */
+/* Arabisch: bei Versen/Hadithen steht nur das Original. Sonst: Übersetzung (Arabisch klein darüber). */
+function txt(s,l){
+  if(l==='tr')return isAr(s)?s.tr:s.o;
+  if(l==='ar')return isAr(s)?'':(s.arb||s.de);
+  return s[l]||s.de;
+}
+function para(s,i,cur){
+  const l=L.lang;let h='';
+  if(isAr(s)){
+    h=`<span class="arv">${esc(s.o)}</span>`;
+    if(l!=='ar')h+=esc(txt(s,l));   /* Vers: Übersetzung steht schon während der Rezitation ganz da */
+    h+=`<span class="ref">${esc(s.ref)}</span>`;
+  }else{
+    h=cur?words(txt(s,l)):esc(txt(s,l));
+    if(L.org&&l!=='tr')h+=`<span class="o">${esc(s.o)}</span>`;
+  }
+  return `<p class="p${isAr(s)?' v':''}${cur?' now':''}">${h}</p>`;
+}
+/* aktueller Satz: schon gelesener Teil hell, Rest gedimmt (ungefähr nach der Stelle des Imams) */
+function words(t){const w=String(t).split(' '),n=Math.round(frac*w.length);return w.map((x,k)=>`<span class="w ${k<n?'rd':'up'}">${esc(x)}</span>`).join(' ')}
+
+function render(){
+  const f=$('feed');f.dir=L.lang==='ar'?'rtl':'ltr';f.style.setProperty('--fs',L.fs);
+  if(phase==='wait'||!S.length){f.innerHTML=`<div class="wait">${MOON}<h3>Die Hutba beginnt gleich</h3><p>Sobald der Hoca beginnt, erscheint der Text hier automatisch.</p><p>${L.snd?'Ton ist an.':'Ton ist aus. Einschalten unter „⚙ Einstellungen“.'}</p></div>`;return}
+  let h='';for(let i=0;i<=a&&i<S.length;i++)h+=para(S[i],i,phase==='live'&&i===a);
+  if(phase==='end')h+=`<div class="fin"><h3>Die Hutba ist beendet</h3><p>Allah razı olsun. Ihr könnt das Handy jetzt sperren.</p></div>`;
+  f.innerHTML=h||'<div class="empty">Die Hutba hat begonnen.<br>Der erste Satz erscheint gleich.</div>';
+  if(Date.now()-L.scroll>6000)follow();
+}
+function follow(){const f=$('feed'),n=f.querySelector('.now')||f.lastElementChild;if(n)f.scrollTo({top:n.offsetTop-f.clientHeight*.3});$('jump').classList.remove('on')}
+function status(){
+  $('lvb').classList.toggle('off',phase!=='live');
+  $('lvt').textContent=phase==='live'?'Live':phase==='end'?'Beendet':'Offline';
+  const w=$('wl');w.classList.toggle('bad',!online);
+  w.textContent=!online?'Verbindung unterbrochen, verbinde neu …':(phase==='live'&&wakeOk?'Bildschirm bleibt an · ':'')+'verbunden'+(L.snd&&L.lang==='ku'?' · Kurdisch: nur Text, keine Stimme':'')+(L.snd&&L.lang==='tr'?' · Original: keine Vorlesestimme':'');
+}
+
+/* ---------- Vorlesen ---------- */
+/* Ein Satz läuft, höchstens einer wartet. Kommt noch einer, wird abgebrochen und zum aktuellen gesprungen,
+   damit die Stimme nie weit hinter dem Imam herhängt. */
+const au=new Audio();au.preload='auto';
+let playing=false,pend=null,tok=0;
+function canSay(i){const s=S[i];if(!L.snd||!s)return false;if(L.lang==='tr'||L.lang==='ku')return false;if(L.lang==='ar'&&isAr(s))return false;return !!txt(s,L.lang).trim()}
+function say(i){if(!canSay(i))return;if(!playing)play(i);else if(pend!=null){hush();play(i)}else pend=i}
+function play(i){
+  playing=true;const t=++tok,done=()=>{if(t===tok){playing=false;next()}};
+  if(tts){au.onended=au.onerror=done;au.src=`/tts/${ver}/${L.lang}/${i}.mp3`;au.play().catch(done)}
+  else devSay(i,done);
+}
+function next(){const p=pend;pend=null;if(p!=null&&p<=a)play(p)}
+function devSay(i,done){
+  if(!('speechSynthesis' in window)){playing=false;return}
+  const u=new SpeechSynthesisUtterance(txt(S[i],L.lang));u.lang=VOICE[L.lang]||'de-DE';u.rate=1.1;
+  u.onend=u.onerror=done;speechSynthesis.speak(u);
+}
+function hush(){tok++;pend=null;playing=false;au.onended=au.onerror=null;try{au.pause();au.removeAttribute('src');au.load()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
+/* iPhone: Ton muss einmal direkt beim Antippen starten, sonst bleibt die Seite stumm */
+function unlock(){
+  try{const n=2205,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>[...s].forEach((c,k)=>v.setUint8(o+k,c.charCodeAt(0)));
+    w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,22050,true);v.setUint32(28,44100,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+    tok++;au.onended=au.onerror=null;au.src=URL.createObjectURL(new Blob([b],{type:'audio/wav'}));au.play().catch(()=>{})}catch(e){}
+  try{if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}
+}
+function setSound(on){L.snd=on;$('snd').textContent=on?'Ton an':'Ton aus';$('snd').classList.toggle('on',on);if(!on)hush();status();render()}
+
+/* ---------- Bildschirm anlassen ---------- */
+let wl=null,wakeOk=false;
+async function wake(){
+  const want=phase==='live'&&document.visibilityState==='visible';
+  if(want&&!wl&&'wakeLock' in navigator){try{wl=await navigator.wakeLock.request('screen');wakeOk=true;wl.addEventListener('release',()=>{wl=null;wakeOk=false;status()})}catch(e){wakeOk=false}}
+  if(!want&&wl){wl.release().catch(()=>{});wl=null}
+  status();
+}
+document.addEventListener('visibilitychange',()=>{wake();if(document.visibilityState==='visible')socket.emit('hello')});
+
+/* ---------- Verbindung ---------- */
+const socket=io({transports:['websocket','polling']});
+socket.on('connect',()=>{online=true;status()});
+socket.on('disconnect',()=>{online=false;status()});
+socket.on('state',d=>{S=Array.isArray(d.script)?d.script:[];ver=d.ver;tts=!!d.tts;apply(d,true)});
+socket.on('pos',d=>{if(d.ver!==ver)return;apply(d,false)});
+function apply(d,full){
+  const pa=a,pp=phase;phase=d.phase;a=d.a;frac=d.frac||0;
+  if(phase!=='live'&&pp==='live')hush();
+  status();render();wake();
+  if(phase==='live'&&a>=0&&a!==pa&&!full)say(a);
+}
+setInterval(()=>{if(document.visibilityState==='visible')fetch('/ping',{cache:'no-store'}).catch(()=>{})},4*60*1000);
+
+/* ---------- Bedienung ---------- */
+$('lang').value=$('glang').value=L.lang;
+const setLang=v=>{L.lang=v;localStorage.setItem('lang',v);$('lang').value=$('glang').value=v;hush();status();render();if(phase==='live'&&a>=0)say(a)};
+$('lang').onchange=e=>setLang(e.target.value);
+$('glang').onchange=e=>{L.lang=e.target.value;localStorage.setItem('lang',L.lang);$('lang').value=L.lang;render()};
+$('gOn').onclick=()=>{unlock();$('gate').hidden=true;setSound(true);if(phase==='live'&&a>=0)setTimeout(()=>say(a),150)};
+$('gOff').onclick=()=>{$('gate').hidden=true;setSound(false)};
+$('snd').onclick=()=>{const on=!L.snd;if(on)unlock();setSound(on);if(on&&phase==='live'&&a>=0)setTimeout(()=>say(a),150)};
+$('setb').onclick=()=>{const o=$('phset').hidden;$('phset').hidden=!o;$('setb').setAttribute('aria-expanded',o)};
+const setOrg=v=>{L.org=v;localStorage.setItem('org',v?'1':'0');$('org').classList.toggle('on',v);$('org').setAttribute('aria-pressed',v);render()};
+$('org').onclick=()=>setOrg(!L.org);setOrg(L.org);
+const setFs=d=>{L.fs=Math.min(1.6,Math.max(.8,+(L.fs+d).toFixed(2)));localStorage.setItem('fs',L.fs);render();follow()};
+$('fm').onclick=()=>setFs(-.1);$('fp').onclick=()=>setFs(.1);
+const f=$('feed');
+['wheel','touchmove'].forEach(ev=>f.addEventListener(ev,()=>{L.scroll=Date.now()},{passive:true}));
+f.addEventListener('scroll',()=>{if(Date.now()-L.scroll<800){const n=f.querySelector('.now');if(n)$('jump').classList.toggle('on',Math.abs(n.offsetTop-f.scrollTop-f.clientHeight*.3)>f.clientHeight*.5)}});
+$('jump').onclick=()=>{L.scroll=0;follow()};
+status();render();
+}
+</script>
+</body>
+</html>
