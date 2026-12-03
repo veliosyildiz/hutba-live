@@ -54,6 +54,8 @@ const io = new Server(server, { cors: { origin: false } });
 
 app.use(express.static(path.join(here, 'public'), { extensions: ['html'], maxAge: '5m' }));
 app.get('/', (req, res) => res.redirect('/live'));
+const VERSION = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
+app.get('/api/version', (req, res) => res.json({ version: VERSION }));
 app.get('/ping', (req, res) => res.type('text').send('ok'));   // hält den kostenlosen Server während der Hutba wach
 
 /* QR-Code zeigt immer auf /live dieser Adresse: bleibt gleich, solange die Adresse gleich bleibt */
@@ -423,4 +425,4 @@ io.on('connection', socket => {
   }
 });
 
-server.listen(PORT, () => console.log(`Hutba Live läuft auf http://localhost:${PORT}  (Zuhörer: /live, Steuerpult: /admin)`));
+server.listen(PORT, () => console.log(`Hutba Live läuft auf http://localhost:${PORT}  (Zuhörer: /live, Steuerpult: /admin) · Version ${VERSION}`));
