@@ -130,6 +130,18 @@ ${tr}
 DEUTSCHE FASSUNG (optional):
 ${de || 'keine'}`;
 
+/* Nur die deutsche Fassung vorhanden: die KI erzeugt auch den türkischen Text, dem das Mikrofon folgt */
+const PROMPT_DE = de => `Du bereitest eine Freitagspredigt (Hutba) für eine Live-Übersetzung vor. Der Imam hält sie auf Türkisch, vorhanden ist aber nur die deutsche Fassung.
+Zerlege den folgenden deutschen Text in einzelne Sätze in der Reihenfolge des Vortrags. Übernimm für "de" jeden Satz wörtlich.
+Schreibe für "original" den Satz so, wie ihn ein Imam der IGMG auf Türkisch vortragen würde: gehobenes Predigt-Türkisch mit den üblichen Wendungen (z. B. „Muhterem Müslümanlar!“, „Yüce Rabbimiz buyuruyor ki“).
+Koranverse, Hadithe und Bittgebete werden ein eigener Block mit "kind": "verse", "hadith" oder "dua" und der Quellenangabe in "ref" (z. B. „Āl ʿImrān, 3:67“). In "original" steht dann der arabische Originaltext (genau, mit Vokalzeichen; nur wenn du ihn sicher kennst, sonst die türkische Bedeutung), in "tr" die türkische Bedeutung, in "de" die deutsche Bedeutung aus dem Text. Die Bedeutung darf NICHT zusätzlich als eigener text-Block erscheinen. "arb" bleibt bei diesen Blöcken leer.
+"en" (Englisch), "arb" (Arabisch, Hocharabisch) und "ku" (Kurdisch, Kurmancî in lateinischer Schrift) übersetzt du selbst, würdevoll und gut vorlesbar.
+Antworte nur mit einem JSON-Array, ohne Erklärung davor oder danach:
+[{"kind":"text|verse|hadith|dua","original":"…","tr":"türkische Bedeutung, nur bei arabischen Blöcken","ref":"…","de":"…","en":"…","arb":"…","ku":"…"}]
+
+DEUTSCHER TEXT:
+${de}`;
+
 function parseItems(raw) {
   const a = raw.indexOf('['), b = raw.lastIndexOf(']');
   if (a < 0 || b < a) throw new Error('Die KI hat keine Liste geliefert.');
@@ -169,31 +181,37 @@ async function viaClaude(prompt, onText) {
 /* ---------- Gemini (Google AI Studio) ---------- */
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 const GEMINI = process.env.GEMINI_URL || 'https://generativelanguage.googleapis.com/v1beta';
-let geminiModel = process.env.GEMINI_MODEL || '';
-/* Ohne feste Vorgabe das neueste stabile „Flash“-Modell nehmen, das der Schlüssel anbietet (schnell, im Gratis-Kontingent) */
-async function pickGeminiModel() {
-  if (geminiModel) return geminiModel;
+let geminiModels = null;   // Kandidaten, bestes zuerst
+/* Ohne feste Vorgabe die „Flash“-Modelle nehmen, die der Schlüssel anbietet (schnell, im Gratis-Kontingent): neueste stabile zuerst, dann Vorschau-Versionen und Lite als Ausweichmöglichkeit */
+async function geminiCandidates() {
+  if (process.env.GEMINI_MODEL) return [process.env.GEMINI_MODEL];
+  if (geminiModels && geminiModels.length) return geminiModels;
   const r = await fetch(`${GEMINI}/models?pageSize=200`, { headers: { 'x-goog-api-key': GEMINI_API_KEY } });
   if (!r.ok) throw geminiError(r.status, await r.text());
   const ms = ((await r.json()).models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace(/^models\//, ''));
   const ver = n => (n.match(/gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1] * 1;
-  const stable = ms.filter(n => /^gemini-\d+(\.\d+)?-flash$/.test(n)).sort((x, y) => ver(y) - ver(x));
-  const any = ms.filter(n => /^gemini-.*flash/.test(n) && !/lite|image|tts|audio|live|embed/.test(n)).sort((x, y) => ver(y) - ver(x));
-  geminiModel = stable[0] || any[0] || ms.find(n => n.startsWith('gemini')) || '';
-  if (!geminiModel) throw new Error('Mit diesem Gemini-Schlüssel ist kein passendes Modell verfügbar.');
-  console.log('Gemini-Modell:', geminiModel);
-  return geminiModel;
+  const byVer = (x, y) => ver(y) - ver(x);
+  const flash = ms.filter(n => /^gemini-.*flash/.test(n) && !/image|tts|audio|live|embed|thinking/.test(n));
+  const stable = flash.filter(n => /^gemini-\d+(\.\d+)?-flash$/.test(n)).sort(byVer);
+  const other = flash.filter(n => !stable.includes(n) && !/lite/.test(n)).sort(byVer);
+  const lite = flash.filter(n => /^gemini-\d+(\.\d+)?-flash-lite$/.test(n)).sort(byVer);
+  geminiModels = [...new Set([...stable.slice(0, 2), ...other.slice(0, 2), ...lite.slice(0, 1)])];
+  if (!geminiModels.length) geminiModels = ms.filter(n => n.startsWith('gemini')).slice(0, 3);
+  if (!geminiModels.length) throw new Error('Mit diesem Gemini-Schlüssel ist kein passendes Modell verfügbar.');
+  console.log('Gemini-Modelle:', geminiModels.join(', '));
+  return geminiModels;
 }
 function geminiError(status, body) {
   let msg = ''; try { msg = JSON.parse(body).error.message; } catch { msg = String(body).slice(0, 200); }
   console.error('Gemini', status, msg);
   if (status === 400 && /API key/i.test(msg) || status === 401 || status === 403) return new Error('Der Gemini-Schlüssel stimmt nicht oder ist nicht freigeschaltet.');
-  if (status === 429) return new Error('Das kostenlose Gemini-Kontingent ist gerade ausgeschöpft. Bitte in ein paar Minuten nochmal.');
-  if (status >= 500) return new Error('Gemini ist gerade gestört. Bitte gleich nochmal versuchen.');
-  return new Error('Fehler bei Gemini (' + status + '): ' + msg);
+  const e = status === 429 ? new Error('Das kostenlose Gemini-Kontingent ist gerade ausgeschöpft. Bitte in ein paar Minuten nochmal.')
+    : status >= 500 ? new Error('Gemini ist gerade überlastet (' + status + '). Bitte in einer Minute nochmal versuchen.')
+    : new Error('Fehler bei Gemini (' + status + '): ' + msg);
+  e.retry = status === 429 || status === 404 || status >= 500;
+  return e;
 }
-async function viaGemini(prompt, onText) {
-  const model = await pickGeminiModel();
+async function geminiOnce(model, prompt, onText) {
   const r = await fetch(`${GEMINI}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
@@ -202,7 +220,7 @@ async function viaGemini(prompt, onText) {
       generationConfig: { responseMimeType: 'application/json', temperature: 0.3 },
     }),
   });
-  if (!r.ok) { if (r.status === 404) geminiModel = process.env.GEMINI_MODEL || ''; throw geminiError(r.status, await r.text()); }
+  if (!r.ok) throw geminiError(r.status, await r.text());
   /* Server-Sent Events: Zeilen „data: {…}“ */
   const dec = new TextDecoder(); let buf = '', finish = '', usage = null;
   for await (const chunk of r.body) {
@@ -226,12 +244,30 @@ async function viaGemini(prompt, onText) {
   if (finish && finish !== 'STOP') throw new Error('Gemini hat abgebrochen (' + finish + ').');
   return `Gemini ${model}` + (usage ? `, ${usage.promptTokenCount} Eingabe- / ${usage.candidatesTokenCount} Ausgabe-Tokens` : '');
 }
+/* Überlastung (503) oder Kontingent (429) kommen bei Gemini öfter vor: kurz warten, nochmal, dann das nächste Modell */
+async function viaGemini(prompt, onText) {
+  const models = await geminiCandidates();
+  let last;
+  for (const model of models) {
+    for (let t = 0; t < 2; t++) {
+      try { return await geminiOnce(model, prompt, onText); }
+      catch (e) {
+        last = e;
+        if (!e.retry) throw e;
+        console.warn(`Gemini ${model} Versuch ${t + 1}: ${e.message}`);
+        onText(null);
+        await new Promise(r => setTimeout(r, 1500 * (t + 1)));
+      }
+    }
+  }
+  throw last;
+}
 
 async function translate(socket, { tr, de }) {
   const use = GEMINI_API_KEY ? viaGemini : anthropic ? viaClaude : null;
   if (!use) return socket.emit('prep:error', 'Auf dem Server ist kein KI-Schlüssel eingetragen (GEMINI_API_KEY oder ANTHROPIC_API_KEY).');
   tr = String(tr || '').slice(0, 60000); de = String(de || '').slice(0, 60000);
-  if (!tr.trim()) return socket.emit('prep:error', 'Bitte zuerst den türkischen Text einfügen.');
+  if (!tr.trim() && !de.trim()) return socket.emit('prep:error', 'Bitte zuerst den Text der Hutba einfügen.');
   let text = '', done = 0;
   const onText = d => {
     if (d === null) { text = ''; done = 0; return; }   // neuer Versuch
@@ -240,7 +276,7 @@ async function translate(socket, { tr, de }) {
     if (n !== done) { done = n; socket.emit('prep:progress', n); }
   };
   try {
-    const info = await use(PROMPT(tr, de), onText);
+    const info = await use(tr.trim() ? PROMPT(tr, de) : PROMPT_DE(de), onText);
     const items = parseItems(text);
     if (!items.length) throw new Error('Die KI hat keine Sätze geliefert.');
     console.log(`Übersetzt: ${items.length} Sätze (${info})`);

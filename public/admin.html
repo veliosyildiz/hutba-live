@@ -79,7 +79,7 @@
     <p class="note">Den türkischen Text der Woche einfügen (mit den arabischen Versen) und auf „Übersetzen“ klicken. Die KI zerlegt ihn in Sätze und übersetzt ihn ins Deutsche, Englische, Arabische und Kurdische.</p>
     <div class="grid2">
       <div><label for="tTr">Türkischer Text</label><textarea id="tTr" placeholder="Muhterem Müslümanlar! …"></textarea></div>
-      <div><label for="tDe">Deutsche Fassung (optional)</label><textarea id="tDe" placeholder="Wenn es eine offizielle deutsche Fassung gibt, hier einfügen: dann wird sie statt der KI-Übersetzung genommen."></textarea></div>
+      <div><label for="tDe">Deutsche Fassung (optional, oder allein)</label><textarea id="tDe" placeholder="Wenn es eine offizielle deutsche Fassung gibt, hier einfügen: dann wird sie statt der KI-Übersetzung genommen."></textarea></div>
     </div>
     <div class="row" style="margin:12px 0">
       <button class="pri" id="tr">Übersetzen</button>
@@ -309,8 +309,8 @@ function progress(n){
   $('pbar').classList.remove('ind');const p=Math.min(97,Math.round(n/est*100));$('pfill').style.width=p+'%';$('ptxt').textContent=`${n} von ca. ${est} Sätzen übersetzt`;
 }
 $('tr').onclick=()=>{
-  const tr=$('tTr').value.trim();if(!tr){$('perr').textContent='Bitte zuerst den türkischen Text einfügen.';return}
-  $('perr').textContent='';est=estimate(tr);progress(0);socket.emit('prep',{tr,de:$('tDe').value})
+  const tr=$('tTr').value.trim(),de=$('tDe').value.trim();if(!tr&&!de){$('perr').textContent='Bitte zuerst den Text der Hutba einfügen.';return}
+  $('perr').textContent=tr?'':'Nur deutsche Fassung: Die KI schreibt den türkischen Text dazu. Das Mitlesen klappt am besten mit dem echten türkischen Text der IGMG.';est=estimate(tr||de);progress(0);socket.emit('prep',{tr,de:$('tDe').value})
 };
 $('clr').onclick=()=>$('cfm').classList.add('on');
 $('cfmNo').onclick=()=>$('cfm').classList.remove('on');
