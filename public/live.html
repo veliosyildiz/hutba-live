@@ -18,8 +18,9 @@ html,body{height:100%;overflow:hidden}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px var(--glow)}
 .live.off{color:#ff6b6b}.live.off .dot{background:#e5484d;box-shadow:0 0 0 4px rgba(229,72,77,.22)}
 .feed{max-width:720px;width:100%;margin:0 auto}
-.wl{text-align:center}
-.wl.bad{color:var(--warn)}
+.wl{text-align:center}.wl a{color:var(--mute)}
+.cst{margin-left:10px;font-size:12px;font-weight:400;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cst.bad{color:var(--warn)}
 .gate{position:fixed}
 .gate h3{font-size:24px;margin:0}
 .gate p{color:var(--mute);margin:0 0 8px}
@@ -66,7 +67,7 @@ html,body{height:100%;overflow:hidden}
 <body>
 <div class="ph">
   <div class="phh">
-    <div class="pht">Cuma Hutbesi<span class="live off" id="lvb"><span class="dot"></span><span id="lvt">Offline</span></span></div>
+    <div class="pht">Cuma Hutbesi<span class="cst" id="wl"></span><span class="live off" id="lvb"><span class="dot"></span><span id="lvt">Offline</span></span></div>
     <div class="phc">
       <label class="lsel"><svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3c-2.5 2.6-3.8 5.6-3.8 9s1.3 6.4 3.8 9"/></svg><select id="lang" aria-label="Sprache / Language">
         <option value="de">Deutsch</option><option value="ar">العربية</option><option value="ku">Kurdî</option><option value="tr">Türkçe</option><option value="en">English</option>
@@ -84,7 +85,7 @@ html,body{height:100%;overflow:hidden}
   <div class="prg" id="prg" hidden><i id="prgi"></i></div>
   <div class="feed" id="feed" aria-live="polite"></div>
   <button class="jump" id="jump">Zum aktuellen Satz</button>
-  <div class="wl" id="wl"></div>
+  <div class="wl" id="ft"></div>
   <div class="gate" id="gate">
     <div id="g1" class="g1">
       <div class="gh"><span class="ghi"><svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3c-2.5 2.6-3.8 5.6-3.8 9s1.3 6.4 3.8 9"/></svg></span><span>Sprache wählen</span><span dir="rtl">اختر اللغة</span><span>Zimanê xwe hilbijêre</span><span>Dilinizi seçin</span><span>Choose your language</span></div>
@@ -127,31 +128,31 @@ const store=(k,v)=>{if(!PREVIEW)localStorage.setItem(k,v)};
 const L={lang:(PREVIEW&&QS.get('lang'))||localStorage.getItem('lang')||'de',snd:false,org:localStorage.getItem('org')==='1',fs:Number(localStorage.getItem('fs'))||1,scroll:0};
 /* ---------- Texte in allen Sprachen ---------- */
 const T={
-de:{live:'Live',end:'Beendet',off:'Offline',set:'⚙ Einstellungen',sndOn:'Ton an',sndOff:'Ton aus',org:'Original',smaller:'Schrift kleiner',bigger:'Schrift größer',jump:'Zum aktuellen Satz',
+de:{ask:'Bei Fragen:',live:'Live',end:'Beendet',off:'Offline',set:'⚙ Einstellungen',sndOn:'Ton an',sndOff:'Ton aus',org:'Original',smaller:'Schrift kleiner',bigger:'Schrift größer',jump:'Zum aktuellen Satz',
  waitH:'Die Hutba beginnt gleich',waitP:'Sobald der Hoca beginnt, erscheint der Text hier automatisch.',waitOn:'Ton ist an.',waitOff:'Ton ist aus. Zum Einschalten oben auf den Lautsprecher tippen.',
- finH:'Die Hutba ist beendet',finP:'Allah razı olsun. Ihr könnt das Handy jetzt sperren.',empty:'Die Hutba hat begonnen.<br>Der erste Satz erscheint gleich.',
+ finH:'Die Hutba ist beendet',finP:'Möge Allah mit euch zufrieden sein. Ihr könnt das Handy jetzt sperren.',empty:'Die Hutba hat begonnen.<br>Der erste Satz erscheint gleich.',
  conn:'Verbinde …',lost:'Verbindung unterbrochen, verbinde neu …',wake:'Bildschirm bleibt an',ok:'verbunden',noVoice:'Für diese Sprache gibt es nur Text, keine Vorlesestimme.',
  welcome:'Willkommen zur Hutba',withP:'Mit Ton liest eine Stimme die Übersetzung vor.',withSnd:'Mit Ton',read:'Nur lesen',start:'Lesen starten',back:'Sprache ändern',
  hpH:'Bitte unbedingt Kopfhörer benutzen!',hpP:'Damit niemand in der Moschee gestört wird.',hpOk:'Verstanden',hpNo:'Doch ohne Ton'},
-ar:{live:'مباشر',end:'انتهت',off:'غير متصل',set:'⚙ الإعدادات',sndOn:'الصوت مفعّل',sndOff:'الصوت متوقف',org:'الأصل',smaller:'تصغير الخط',bigger:'تكبير الخط',jump:'إلى الجملة الحالية',
+ar:{ask:'للأسئلة:',live:'مباشر',end:'انتهت',off:'غير متصل',set:'⚙ الإعدادات',sndOn:'الصوت مفعّل',sndOff:'الصوت متوقف',org:'الأصل',smaller:'تصغير الخط',bigger:'تكبير الخط',jump:'إلى الجملة الحالية',
  waitH:'ستبدأ الخطبة قريبًا',waitP:'عندما يبدأ الإمام، يظهر النص هنا تلقائيًا.',waitOn:'الصوت مفعّل.',waitOff:'الصوت متوقف. لتفعيله اضغط على رمز السماعة في الأعلى.',
  finH:'انتهت الخطبة',finP:'جزاكم الله خيرًا. يمكنكم الآن قفل الهاتف.',empty:'بدأت الخطبة.<br>ستظهر الجملة الأولى بعد قليل.',
  conn:'جارٍ الاتصال …',lost:'انقطع الاتصال، جارٍ إعادة الاتصال …',wake:'الشاشة تبقى مضاءة',ok:'متصل',noVoice:'لهذه اللغة نص فقط، بدون قراءة صوتية.',
  welcome:'أهلًا بكم في الخطبة',withP:'مع الصوت يقرأ صوتٌ الترجمة.',withSnd:'مع الصوت',read:'قراءة فقط',start:'ابدأ القراءة',back:'تغيير اللغة',
  hpH:'يرجى استخدام سماعات الأذن!',hpP:'حتى لا يُزعَج أحد في المسجد.',hpOk:'فهمت',hpNo:'بدون صوت'},
-ku:{live:'Zindî',end:'Qediya',off:'Negirêdayî',set:'⚙ Mîheng',sndOn:'Deng vekirî',sndOff:'Deng girtî',org:'Orîjînal',smaller:'Nivîsa biçûktir',bigger:'Nivîsa mezintir',jump:'Biçe hevoka niha',
+ku:{ask:'Ji bo pirsan:',live:'Zindî',end:'Qediya',off:'Negirêdayî',set:'⚙ Mîheng',sndOn:'Deng vekirî',sndOff:'Deng girtî',org:'Orîjînal',smaller:'Nivîsa biçûktir',bigger:'Nivîsa mezintir',jump:'Biçe hevoka niha',
  waitH:'Xutbe dê niha dest pê bike',waitP:'Gava ku mamoste dest pê bike, nivîs li vir bi xweber xuya dibe.',waitOn:'Deng vekirî ye.',waitOff:'Deng girtî ye. Ji bo vekirinê li jor li ser hoparlorê bitikîne.',
  finH:'Xutbe qediya',finP:'Xwedê ji we razî be. Hûn niha dikarin telefonê kilît bikin.',empty:'Xutbe dest pê kir.<br>Hevoka yekem dê niha xuya bibe.',
  conn:'Tê girêdan …',lost:'Girêdan qut bû, dîsa tê girêdan …',wake:'Ekran vekirî dimîne',ok:'girêdayî',noVoice:'Ji bo vî zimanî tenê nivîs heye, deng tune.',
  welcome:'Hûn bi xêr hatin xutbeyê',withP:'Bi deng, dengek wergerê dixwîne.',withSnd:'Bi deng',read:'Tenê bixwîne',start:'Dest bi xwendinê bike',back:'Zimên biguherîne',
  hpH:'Ji kerema xwe guhlêkan bi kar bînin!',hpP:'Da ku kes li mizgeftê aciz nebe.',hpOk:'Min fêm kir',hpNo:'Bê deng bidomîne'},
-tr:{live:'Canlı',end:'Bitti',off:'Çevrimdışı',set:'⚙ Ayarlar',sndOn:'Ses açık',sndOff:'Ses kapalı',org:'Orijinal',smaller:'Yazıyı küçült',bigger:'Yazıyı büyüt',jump:'Şu anki cümleye git',
+tr:{ask:'Sorularınız için:',live:'Canlı',end:'Bitti',off:'Çevrimdışı',set:'⚙ Ayarlar',sndOn:'Ses açık',sndOff:'Ses kapalı',org:'Orijinal',smaller:'Yazıyı küçült',bigger:'Yazıyı büyüt',jump:'Şu anki cümleye git',
  waitH:'Hutbe birazdan başlıyor',waitP:'Hoca başlar başlamaz metin burada otomatik olarak görünür.',waitOn:'Ses açık.',waitOff:'Ses kapalı. Açmak için yukarıdaki hoparlör simgesine dokunun.',
  finH:'Hutbe sona erdi',finP:'Allah razı olsun. Telefonunuzu artık kilitleyebilirsiniz.',empty:'Hutbe başladı.<br>İlk cümle birazdan görünecek.',
  conn:'Bağlanıyor …',lost:'Bağlantı koptu, yeniden bağlanıyor …',wake:'Ekran açık kalıyor',ok:'bağlı',noVoice:'Bu dilde sadece metin var, sesli okuma yok.',
  welcome:'Hutbeye hoş geldiniz',withP:'Sesli seçerseniz bir ses çeviriyi okur.',withSnd:'Sesli',read:'Sadece oku',start:'Okumaya başla',back:'Dili değiştir',
  hpH:'Lütfen mutlaka kulaklık kullanın!',hpP:'Camide kimse rahatsız olmasın.',hpOk:'Anladım',hpNo:'Sesi açmadan devam et'},
-en:{live:'Live',end:'Ended',off:'Offline',set:'⚙ Settings',sndOn:'Sound on',sndOff:'Sound off',org:'Original',smaller:'Smaller text',bigger:'Larger text',jump:'Go to current sentence',
+en:{ask:'Questions:',live:'Live',end:'Ended',off:'Offline',set:'⚙ Settings',sndOn:'Sound on',sndOff:'Sound off',org:'Original',smaller:'Smaller text',bigger:'Larger text',jump:'Go to current sentence',
  waitH:'The khutbah will begin shortly',waitP:'As soon as the imam begins, the text will appear here automatically.',waitOn:'Sound is on.',waitOff:'Sound is off. Tap the speaker at the top to turn it on.',
  finH:'The khutbah has ended',finP:'May Allah reward you. You can lock your phone now.',empty:'The khutbah has begun.<br>The first sentence will appear shortly.',
  conn:'Connecting …',lost:'Connection lost, reconnecting …',wake:'Screen stays on',ok:'connected',noVoice:'This language is text only, no voice.',
@@ -162,6 +163,7 @@ const SPOKEN=l=>l!=='ku'&&l!=='tr';
 function sndUi(){const b=$('snd');b.hidden=!SPOKEN(L.lang);b.classList.toggle('on',L.snd);b.setAttribute('aria-pressed',L.snd);
   $('sndi').innerHTML=L.snd?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';$('sndt').textContent=L.snd?t('sndOn'):t('sndOff');$('setb').setAttribute('aria-label',t('set'))}
 function ui(){
+  $('ft').innerHTML=`${esc(t('ask'))} <a href="mailto:veliosyildiz@gmail.com">veliosyildiz@gmail.com</a>`;$('ft').dir=L.lang==='ar'?'rtl':'ltr';
   document.documentElement.lang=L.lang;
 $('org').textContent=t('org');$('jump').textContent=t('jump');
   $('fm').setAttribute('aria-label',t('smaller'));$('fp').setAttribute('aria-label',t('bigger'));
@@ -218,7 +220,7 @@ function status(){
   $('lvb').classList.toggle('off',phase!=='live');
   $('lvt').textContent=phase==='live'?t('live'):phase==='end'?t('end'):t('off');
   const w=$('wl');w.classList.toggle('bad',!online);
-  w.textContent=!online?t('lost'):(phase==='live'&&wakeOk?t('wake')+' · ':'')+t('ok');
+  w.textContent=!online?t('lost'):t('ok');
 }
 
 /* ---------- Vorlesen ---------- */

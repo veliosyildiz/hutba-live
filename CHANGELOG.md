@@ -3,6 +3,10 @@
 Schema: **Hauptversion.Funktion.Korrektur**. Kleine Korrektur: 1.0.0 → 1.0.1. Neue Funktion: → 1.1.0. Großer Umbau: → 2.0.0.
 Die aktuelle Version steht unten rechts im Steuerpult.
 
+## 1.4.1
+- Handy: Abschlussnachricht auf Deutsch richtig übersetzt („Möge Allah mit euch zufrieden sein.“); jede Sprache hat ihre eigene.
+- Handy: „verbunden“ steht jetzt oben neben „Cuma Hutbesi“; unten „Bei Fragen: veliosyildiz@gmail.com“ in der jeweiligen Sprache.
+
 ## 1.4.0
 - Anleitung im Steuerpult: Knopf in der Mitte der Kopfzeile, je nach Reiter „Anleitung · Vorbereiten“ oder „Anleitung · Live“ (auf Deutsch und Türkisch), mit markierten Bildern vom Steuerpult.
 
