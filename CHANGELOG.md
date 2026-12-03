@@ -3,6 +3,11 @@
 Schema: **Hauptversion.Funktion.Korrektur**. Kleine Korrektur: 1.0.0 → 1.0.1. Neue Funktion: → 1.1.0. Großer Umbau: → 2.0.0.
 Die aktuelle Version steht unten rechts im Steuerpult.
 
+## 1.2.1
+- Kopfhörer-Hinweis: unter „Verstanden“ kann man sich umentscheiden („Doch ohne Ton“).
+- Einheitliches Sprach-Symbol (Weltkugel) überall, wo man die Sprache ändert: Handy, Startfenster, Steuerpult, Handy-Vorschau.
+- Kein Emoji mehr bei „Handy-Vorschau“; Startfenster auf dem Handy mit dunklem Hintergrund.
+
 ## 1.2.0
 - Handy-Vorschau im Steuerpult: kleines Handyfenster, Sprache per Knopf umschalten (zählt nicht als Zuhörer).
 - Handy: großer Ton-Knopf direkt neben der Sprache; Kopfhörer-Hinweis nur beim Einschalten.

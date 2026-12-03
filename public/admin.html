@@ -28,6 +28,7 @@
 .tbl .ar,.tbl [data-f=arb]{font-family:Amiri,serif;direction:rtl;text-align:right}
 .mic.on{background:var(--red);border-color:var(--red);color:#fff}
 .uil{display:flex;gap:4px;margin-left:12px}
+.uil{align-items:center}.uil .gi,.pvl .gi{width:20px;height:20px;flex:none;color:var(--mute);align-self:center}
 .uil button{min-height:32px;padding:2px 10px;font-size:13px;font-weight:700;opacity:.6}
 .uil button.on{opacity:1;border-color:var(--green)}
 .vs{margin-bottom:12px}.vs .ltc b{margin-right:4px}
@@ -49,7 +50,7 @@
 <header class="top">
   <div class="brand"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M20 4a12 12 0 1 0 8 21A10 10 0 1 1 20 4z" fill="var(--green)"/><path d="M23 10l1.2 3.2 3.4.2-2.7 2.1.9 3.3-2.8-1.9-2.8 1.9.9-3.3-2.7-2.1 3.4-.2z" fill="var(--gold)"/></svg><span data-i="title">Hutba Live · Steuerpult</span></div>
   <div class="cnt" id="cnt"></div>
-  <div class="uil" role="group" aria-label="Sprache / Dil"><button data-ui="de">DE</button><button data-ui="tr">TR</button></div>
+  <div class="uil" role="group" aria-label="Sprache / Dil"><svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3c-2.5 2.6-3.8 5.6-3.8 9s1.3 6.4 3.8 9"/></svg><button data-ui="de">DE</button><button data-ui="tr">TR</button></div>
 </header>
 
 <div class="login" id="login" hidden>
@@ -135,7 +136,7 @@
 </section>
 <aside class="pv" id="pv">
   <div class="pvh"><b data-i="pvH"></b><button id="pvx" class="pvt" data-i="pvHide"></button></div>
-  <div class="pvl" id="pvl"><button data-l="de">DE</button><button data-l="ar">AR</button><button data-l="ku">KU</button><button data-l="tr">TR</button><button data-l="en">EN</button></div>
+  <div class="pvl" id="pvl"><svg class="gi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3c-2.5 2.6-3.8 5.6-3.8 9s1.3 6.4 3.8 9"/></svg><button data-l="de">DE</button><button data-l="ar">AR</button><button data-l="ku">KU</button><button data-l="tr">TR</button><button data-l="en">EN</button></div>
   <div class="pvf"><iframe id="pvi" title="Handy" src="/live?preview=1&amp;lang=de"></iframe></div>
   <div class="note" data-i="pvNote"></div>
 </aside>
@@ -179,7 +180,7 @@ de:{title:'Hutba Live · Steuerpult',notConn:'Nicht verbunden',login:'Anmelden',
  restored:'Text der Woche wiederhergestellt',translated:'{n} Sätze übersetzt',pressStart:'Erst „Hutba starten“ drücken',needPrep:'Erst unter „Vorbereiten“ einen Text übersetzen',started:'Hutba gestartet: alle Handys schalten um',ended:'Hutba beendet',
  noTts:'Dieser Browser kann nicht vorlesen',cleared:'Alles geleert',copied:'Link kopiert',conn:'Verbunden',lost:'Verbindung unterbrochen …',phones:'<b>{n}</b> Handys verbunden',phone1:'<b>1</b> Handy verbunden',
  noSR:'Die Spracherkennung gibt es nur in Chrome oder Edge am Computer. Du kannst mit „Weiter“ von Hand steuern.',micDenied:'Mikrofon nicht erlaubt. Oben in der Adresszeile auf das Schloss klicken und das Mikrofon erlauben.',
- net:'Spracherkennung braucht Internet. Verbindung prüfen.',noMic:'Kein Mikrofon gefunden. Ist es angeschlossen?',version:'Version {v}',pvH:'Handy-Vorschau',pvHide:'Ausblenden',pvShow:'📱 Handy-Vorschau',pvNote:'So sieht es auf den Handys aus. Zählt nicht als Zuhörer, ohne Ton.',ayet:'Ayet',hadis:'Hadis',dua:'Dua'},
+ net:'Spracherkennung braucht Internet. Verbindung prüfen.',noMic:'Kein Mikrofon gefunden. Ist es angeschlossen?',version:'Version {v}',pvH:'Handy-Vorschau',pvHide:'Ausblenden',pvShow:'Handy-Vorschau',pvNote:'So sieht es auf den Handys aus. Zählt nicht als Zuhörer, ohne Ton.',ayet:'Ayet',hadis:'Hadis',dua:'Dua'},
 tr:{title:'Hutba Live · Kontrol Paneli',notConn:'Bağlı değil',login:'Giriş yap',loginNote:'Şifre sunucu ayarlarında yazılı (ADMIN_PASSWORD).',pw:'Şifre',wrongPw:'Şifre yanlış.',
  tabPrep:'1 · Hazırlık',tabQr:'2 · QR kod',tabLive:'3 · Canlı',start:'Hutbeyi başlat',end:'Hutbeyi bitir',restart:'Yeniden başlat',
  phWait:'Başlaması bekleniyor',phLive:'Hutbe devam ediyor',phEnd:'Hutbe bitti',tWait:'Telefonlarda „Hutbe birazdan başlıyor“ yazıyor.',tEnd:'Telefonlarda kapanış mesajı görünüyor.',
@@ -200,7 +201,7 @@ tr:{title:'Hutba Live · Kontrol Paneli',notConn:'Bağlı değil',login:'Giriş 
  restored:'Haftanın metni geri yüklendi',translated:'{n} cümle çevrildi',pressStart:'Önce „Hutbeyi başlat“a basın',needPrep:'Önce „Hazırlık“ bölümünde bir metin çevirin',started:'Hutbe başladı: tüm telefonlar geçiş yapıyor',ended:'Hutbe bitti',
  noTts:'Bu tarayıcı sesli okuyamıyor',cleared:'Her şey silindi',copied:'Bağlantı kopyalandı',conn:'Bağlandı',lost:'Bağlantı koptu …',phones:'<b>{n}</b> telefon bağlı',phone1:'<b>1</b> telefon bağlı',
  noSR:'Ses tanıma sadece bilgisayarda Chrome veya Edge’de çalışır. „İleri“ ile elle ilerleyebilirsiniz.',micDenied:'Mikrofona izin verilmedi. Adres çubuğundaki kilide tıklayıp mikrofona izin verin.',
- net:'Ses tanıma internet gerektirir. Bağlantıyı kontrol edin.',noMic:'Mikrofon bulunamadı. Takılı mı?',version:'Sürüm {v}',pvH:'Telefon önizlemesi',pvHide:'Gizle',pvShow:'📱 Telefon önizlemesi',pvNote:'Telefonlarda böyle görünür. Dinleyici olarak sayılmaz, ses yok.',ayet:'Ayet',hadis:'Hadis',dua:'Dua'}};
+ net:'Ses tanıma internet gerektirir. Bağlantıyı kontrol edin.',noMic:'Mikrofon bulunamadı. Takılı mı?',version:'Sürüm {v}',pvH:'Telefon önizlemesi',pvHide:'Gizle',pvShow:'Telefon önizlemesi',pvNote:'Telefonlarda böyle görünür. Dinleyici olarak sayılmaz, ses yok.',ayet:'Ayet',hadis:'Hadis',dua:'Dua'}};
 let UI=localStorage.getItem('ui')==='tr'?'tr':'de';
 const t=(k,v={})=>String((D[UI]&&D[UI][k])??D.de[k]??k).replace(/\{(\w+)\}/g,(_,x)=>v[x]??'');
 const nf=x=>UI==='de'?String(x).replace('.',','):String(x).replace('.',',');
