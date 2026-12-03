@@ -246,8 +246,9 @@ function strand(d){
   const pos=Date.now()+off-d.at;if(pos>d.ms-250)return;
   hush();cur=key;playing=true;const t=tok;
   au.onended=au.onerror=()=>{if(t===tok){playing=false;cur=null}};
+  const late=Date.now()+off-d.at>800;   // nur wer später dazukommt, springt in die Mitte; sonst von vorn (Ladezeit nicht überspringen)
   const r=d.rate||1,rt=()=>{try{au.defaultPlaybackRate=r;au.playbackRate=r;au.preservesPitch=true}catch(e){}};
-  au.onloadedmetadata=()=>{if(t!==tok)return;rt();const p=(Date.now()+off-d.at)/1000*r;if(p>.4)try{au.currentTime=p}catch(e){}};
+  au.onloadedmetadata=()=>{if(t!==tok)return;rt();const p=(Date.now()+off-d.at)/1000*r;if(late&&p>.8)try{au.currentTime=p}catch(e){}};
   au.src=`/tts/${ver}/${L.lang}/${d.i}.mp3`;rt();au.play().catch(()=>{if(t===tok){playing=false;cur=null}});
 }
 const me=()=>socket.emit('me',{lang:L.lang,snd:L.snd});

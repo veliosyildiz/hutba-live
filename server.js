@@ -93,10 +93,27 @@ async function synth(text, lang) {
     throw new Error('Google TTS ' + r.status + ': ' + msg);
   }
   const j = await r.json();
-  return Buffer.from(j.audioContent, 'base64');
+  return padMp3(Buffer.from(j.audioContent, 'base64'), 250);
+}
+/* Vor jeden Satz etwas Stille setzen: Handys und Bluetooth-Kopfhörer schneiden sonst die ersten Silben ab.
+   Dafür stumme MP3-Frames im selben Format wie die Datei davorhängen (Kopf vom ersten Frame, Rest Nullen = Stille). */
+function padMp3(b, ms) {
+  let o = 0;
+  if (b.length > 10 && b.toString('latin1', 0, 3) === 'ID3') o = 10 + ((b[6] & 127) << 21 | (b[7] & 127) << 14 | (b[8] & 127) << 7 | (b[9] & 127));
+  for (; o + 4 <= b.length; o++) {
+    if (b[o] !== 0xff || (b[o + 1] & 0xe0) !== 0xe0) continue;
+    const v = (b[o + 1] >> 3) & 3, layer = (b[o + 1] >> 1) & 3, bi = b[o + 2] >> 4, si = (b[o + 2] >> 2) & 3;
+    if (v === 1 || layer !== 1 || bi === 0 || bi === 15 || si === 3) continue;
+    const br = BR[v === 3 ? 1 : 2][bi] * 1000, sr = SR[v][si], spf = v === 3 ? 1152 : 576;
+    const len = Math.floor((spf / 8) * br / sr);
+    const f = Buffer.alloc(len); b.copy(f, 0, o, o + 4); f[1] |= 1; f[2] &= ~2;   // ohne CRC, ohne Padding-Byte
+    const n = Math.ceil(ms / (spf / sr * 1000));
+    return Buffer.concat([b.subarray(0, o), ...Array(n).fill(f), b.subarray(o)]);
+  }
+  return b;
 }
 function ttsFile(text, lang) {
-  const h = crypto.createHash('sha1').update(lang + '|' + (ttsVoice(lang)) + '|' + text).digest('hex');
+  const h = crypto.createHash('sha1').update('p250|' + lang + '|' + (ttsVoice(lang)) + '|' + text).digest('hex');
   return path.join(TTS_DIR, h + '.mp3');
 }
 function getTts(text, lang) {
