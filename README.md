@@ -14,19 +14,22 @@ Live-Übersetzung der Freitagspredigt im Browser.
 
 ## Einmalig einrichten (ca. 30 Minuten)
 
-Du brauchst drei kostenlose Konten. Kosten fallen nur für die KI-Übersetzung an: etwa 1 € im Monat.
+Du brauchst drei kostenlose Konten: GitHub, Google (AI Studio) und Render. Im Normalfall kostet nichts davon Geld.
 
 ### 1. GitHub: hier liegt der Code
 
 1. Auf [github.com](https://github.com) ein Konto anlegen (falls noch nicht vorhanden).
-2. Den Code in ein eigenes Repository legen (das übernimmt Claude für dich, wenn du ihm Zugriff gibst).
+2. Den Code in ein eigenes Repository legen (bei dir: `hutba-live`, schon erledigt).
 
-### 2. Anthropic: Schlüssel für die KI-Übersetzung
+### 2. Google AI Studio: Schlüssel für die KI-Übersetzung (Gemini)
 
-1. Auf [console.anthropic.com](https://console.anthropic.com) ein Konto anlegen. Das ist getrennt vom Claude-Abo.
-2. **Billing:** Guthaben aufladen (der kleinste Betrag reicht für viele Monate).
-3. **Limits:** ein Monatslimit setzen, z. B. 5 $. Dann kann nie mehr abgebucht werden.
-4. **API Keys → Create Key:** Name z. B. „Hutba“. Den Schlüssel (`sk-ant-…`) kopieren. Er wird nur einmal angezeigt.
+1. Auf [aistudio.google.com](https://aistudio.google.com) mit deinem Google-Konto anmelden.
+2. Links bzw. oben auf **Get API key** → **Create API key**. Den Schlüssel (`AIza…`) kopieren.
+3. Keine Kreditkarte nötig: Ohne Rechnungskonto bleibt es im kostenlosen Kontingent, das für eine Hutba pro Woche reicht.
+   Hinweis: Im kostenlosen Tarif darf Google die Texte zur Verbesserung seiner Dienste nutzen. Die Hutba ist ohnehin öffentlich.
+4. Ein Gemini-Pro-Abo ist dafür nicht nötig (es ist auch nicht dasselbe).
+
+Alternativ geht auch die Claude-API (console.anthropic.com, ca. 1 € im Monat): dann `ANTHROPIC_API_KEY` statt `GEMINI_API_KEY` eintragen.
 
 ### 3. Render: hier läuft die Seite
 
@@ -34,7 +37,7 @@ Du brauchst drei kostenlose Konten. Kosten fallen nur für die KI-Übersetzung a
 2. **New → Blueprint** wählen und das Repository `hutba-live` auswählen. Render liest die Datei `render.yaml` und richtet alles ein (kostenloser Tarif).
 3. Render fragt nach den Werten:
    - `ADMIN_PASSWORD`: ein Passwort für das Steuerpult, frei wählen.
-   - `ANTHROPIC_API_KEY`: der Schlüssel aus Schritt 2.
+   - `GEMINI_API_KEY`: der Schlüssel aus Schritt 2.
    - `GOOGLE_TTS_KEY`: leer lassen (siehe unten, optional).
 4. **Apply** klicken. Nach 2–3 Minuten steht oben die Adresse, z. B. `https://hutba-live.onrender.com`.
    Ist der Name schon vergeben, hängt Render etwas an. Die Adresse bleibt danach für immer gleich.
@@ -82,7 +85,7 @@ Hinweis: Ein Gemini-Abo hilft hier nicht, das ist ein anderes Produkt. Kurdisch 
 - **Mikrofon nur in Chrome oder Edge.** Firefox und Safari haben keine Spracherkennung. Die Erkennung läuft über Google und braucht Internet.
 - **Verse und Hadithe:** Während der arabischen Rezitation steht auf den Handys schon die Übersetzung (bei Arabisch nur der arabische Text). Die türkische Bedeutung danach wird nicht doppelt vorgelesen.
 - **Hängt die Stimme hinterher**, springt sie zum aktuellen Satz, statt immer weiter zurückzufallen.
-- **Kosten im Blick:** console.anthropic.com → Usage. In den Render-Logs steht nach jeder Übersetzung, wie viele Tokens sie gebraucht hat.
+- **Übersetzen meldet „Kontingent ausgeschöpft“?** Ein paar Minuten warten und nochmal. In den Render-Logs steht nach jeder Übersetzung, welches Modell sie gemacht hat und wie viele Tokens sie gebraucht hat.
 
 ## Am eigenen Computer ausprobieren (für Technik-Interessierte)
 

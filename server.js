@@ -1,7 +1,7 @@
 /* Hutba Live: Server
    - liefert die Zuhörerseite (/live) und das Steuerpult (/admin)
    - hält den aktuellen Stand (Text, Phase, Satz) und verteilt ihn in Echtzeit an alle Handys (Socket.io)
-   - übersetzt die Hutba mit der Claude-API (nur das Steuerpult darf das)
+   - übersetzt die Hutba mit Gemini (Google AI Studio) oder der Claude-API (nur das Steuerpult darf das)
    - erzeugt die Vorlesestimme mit Google Text-to-Speech und speichert sie zwischen */
 import 'dotenv/config';
 import express from 'express';
@@ -23,7 +23,7 @@ const DATA = path.join(here, 'data');
 fs.mkdirSync(DATA, { recursive: true });
 
 if (!ADMIN_PASSWORD) console.warn('WARNUNG: ADMIN_PASSWORD ist nicht gesetzt. Das Steuerpult ist gesperrt, bis es gesetzt ist.');
-if (!process.env.ANTHROPIC_API_KEY) console.warn('Hinweis: ANTHROPIC_API_KEY fehlt. Übersetzen mit KI geht dann nicht.');
+if (!process.env.GEMINI_API_KEY && !process.env.ANTHROPIC_API_KEY) console.warn('Hinweis: kein KI-Schlüssel (GEMINI_API_KEY oder ANTHROPIC_API_KEY). Übersetzen geht dann nicht.');
 if (!GOOGLE_TTS_KEY) console.warn('Hinweis: GOOGLE_TTS_KEY fehlt. Die Handys lesen dann mit ihrer eigenen Gerätestimme vor.');
 
 /* ---------- Stand ---------- */
@@ -140,44 +140,110 @@ function parseItems(raw) {
   })));
 }
 
+/* Claude: Antwort wird gestreamt, onText bekommt jedes Textstück */
+async function viaClaude(prompt, onText) {
+  const req = {
+    model: MODEL,
+    max_tokens: 64000,
+    thinking: { type: 'between_tools' },    // reine Übersetzung: ohne Nachdenk-Schritt, schneller und günstiger
+    output_config: { effort: 'medium' },
+    messages: [{ role: 'user', content: prompt }],
+  };
+  const open = r => { const s = anthropic.messages.stream(r); s.on('text', onText); return s; };
+  let stream = open(req);
+  try { await stream.emitted('connect'); }
+  catch (e) {
+    /* anderes Modell eingestellt, das diese Einstellungen nicht kennt: mit Standardwerten nochmal */
+    if (!(e instanceof Anthropic.BadRequestError)) throw e;
+    console.warn('Anfrage abgelehnt (' + e.message + '), versuche es mit Standardeinstellungen');
+    delete req.thinking; delete req.output_config;
+    onText(null);
+    stream = open(req);
+  }
+  const msg = await stream.finalMessage();
+  if (msg.stop_reason === 'refusal') throw new Error('Die KI hat die Übersetzung abgelehnt.');
+  if (msg.stop_reason === 'max_tokens') throw new Error('Der Text ist zu lang für einen Durchgang. Bitte in zwei Teilen übersetzen.');
+  return `Claude ${MODEL}, ${msg.usage.input_tokens} Eingabe- / ${msg.usage.output_tokens} Ausgabe-Tokens`;
+}
+
+/* ---------- Gemini (Google AI Studio) ---------- */
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
+const GEMINI = process.env.GEMINI_URL || 'https://generativelanguage.googleapis.com/v1beta';
+let geminiModel = process.env.GEMINI_MODEL || '';
+/* Ohne feste Vorgabe das neueste stabile „Flash“-Modell nehmen, das der Schlüssel anbietet (schnell, im Gratis-Kontingent) */
+async function pickGeminiModel() {
+  if (geminiModel) return geminiModel;
+  const r = await fetch(`${GEMINI}/models?pageSize=200`, { headers: { 'x-goog-api-key': GEMINI_API_KEY } });
+  if (!r.ok) throw geminiError(r.status, await r.text());
+  const ms = ((await r.json()).models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace(/^models\//, ''));
+  const ver = n => (n.match(/gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1] * 1;
+  const stable = ms.filter(n => /^gemini-\d+(\.\d+)?-flash$/.test(n)).sort((x, y) => ver(y) - ver(x));
+  const any = ms.filter(n => /^gemini-.*flash/.test(n) && !/lite|image|tts|audio|live|embed/.test(n)).sort((x, y) => ver(y) - ver(x));
+  geminiModel = stable[0] || any[0] || ms.find(n => n.startsWith('gemini')) || '';
+  if (!geminiModel) throw new Error('Mit diesem Gemini-Schlüssel ist kein passendes Modell verfügbar.');
+  console.log('Gemini-Modell:', geminiModel);
+  return geminiModel;
+}
+function geminiError(status, body) {
+  let msg = ''; try { msg = JSON.parse(body).error.message; } catch { msg = String(body).slice(0, 200); }
+  console.error('Gemini', status, msg);
+  if (status === 400 && /API key/i.test(msg) || status === 401 || status === 403) return new Error('Der Gemini-Schlüssel stimmt nicht oder ist nicht freigeschaltet.');
+  if (status === 429) return new Error('Das kostenlose Gemini-Kontingent ist gerade ausgeschöpft. Bitte in ein paar Minuten nochmal.');
+  if (status >= 500) return new Error('Gemini ist gerade gestört. Bitte gleich nochmal versuchen.');
+  return new Error('Fehler bei Gemini (' + status + '): ' + msg);
+}
+async function viaGemini(prompt, onText) {
+  const model = await pickGeminiModel();
+  const r = await fetch(`${GEMINI}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { responseMimeType: 'application/json', temperature: 0.3 },
+    }),
+  });
+  if (!r.ok) { if (r.status === 404) geminiModel = process.env.GEMINI_MODEL || ''; throw geminiError(r.status, await r.text()); }
+  /* Server-Sent Events: Zeilen „data: {…}“ */
+  const dec = new TextDecoder(); let buf = '', finish = '', usage = null;
+  for await (const chunk of r.body) {
+    buf += dec.decode(chunk, { stream: true });
+    let k;
+    while ((k = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, k).trim(); buf = buf.slice(k + 1);
+      if (!line.startsWith('data:')) continue;
+      let ev; try { ev = JSON.parse(line.slice(5)); } catch { continue; }
+      if (ev.error) throw geminiError(ev.error.code || 500, JSON.stringify(ev));
+      const c = ev.candidates && ev.candidates[0];
+      if (c) {
+        for (const p of (c.content && c.content.parts) || []) if (p.text && !p.thought) onText(p.text);
+        if (c.finishReason) finish = c.finishReason;
+      }
+      if (ev.usageMetadata) usage = ev.usageMetadata;
+      if (ev.promptFeedback && ev.promptFeedback.blockReason) throw new Error('Gemini hat den Text abgelehnt (' + ev.promptFeedback.blockReason + ').');
+    }
+  }
+  if (finish === 'MAX_TOKENS') throw new Error('Der Text ist zu lang für einen Durchgang. Bitte in zwei Teilen übersetzen.');
+  if (finish && finish !== 'STOP') throw new Error('Gemini hat abgebrochen (' + finish + ').');
+  return `Gemini ${model}` + (usage ? `, ${usage.promptTokenCount} Eingabe- / ${usage.candidatesTokenCount} Ausgabe-Tokens` : '');
+}
+
 async function translate(socket, { tr, de }) {
-  if (!anthropic) return socket.emit('prep:error', 'Der API-Schlüssel für die KI (ANTHROPIC_API_KEY) fehlt auf dem Server.');
+  const use = GEMINI_API_KEY ? viaGemini : anthropic ? viaClaude : null;
+  if (!use) return socket.emit('prep:error', 'Auf dem Server ist kein KI-Schlüssel eingetragen (GEMINI_API_KEY oder ANTHROPIC_API_KEY).');
   tr = String(tr || '').slice(0, 60000); de = String(de || '').slice(0, 60000);
   if (!tr.trim()) return socket.emit('prep:error', 'Bitte zuerst den türkischen Text einfügen.');
+  let text = '', done = 0;
+  const onText = d => {
+    if (d === null) { text = ''; done = 0; return; }   // neuer Versuch
+    text += d;
+    const n = (text.match(/"original"\s*:/g) || []).length;
+    if (n !== done) { done = n; socket.emit('prep:progress', n); }
+  };
   try {
-    const req = {
-      model: MODEL,
-      max_tokens: 64000,
-      thinking: { type: 'between_tools' },    // reine Übersetzung: ohne Nachdenk-Schritt, schneller und günstiger
-      output_config: { effort: 'medium' },
-      messages: [{ role: 'user', content: PROMPT(tr, de) }],
-    };
-    let text = '', done = 0;
-    const open = r => {
-      text = ''; done = 0;
-      const s = anthropic.messages.stream(r);
-      s.on('text', d => {
-        text += d;
-        const n = (text.match(/"original"\s*:/g) || []).length;
-        if (n !== done) { done = n; socket.emit('prep:progress', n); }
-      });
-      return s;
-    };
-    let stream = open(req);
-    try { await stream.emitted('connect'); }
-    catch (e) {
-      /* anderes Modell eingestellt, das diese Einstellungen nicht kennt: mit Standardwerten nochmal */
-      if (!(e instanceof Anthropic.BadRequestError)) throw e;
-      console.warn('Anfrage abgelehnt (' + e.message + '), versuche es mit Standardeinstellungen');
-      delete req.thinking; delete req.output_config;
-      stream = open(req);
-    }
-    const msg = await stream.finalMessage();
-    if (msg.stop_reason === 'refusal') throw new Error('Die KI hat die Übersetzung abgelehnt.');
-    if (msg.stop_reason === 'max_tokens') throw new Error('Der Text ist zu lang für einen Durchgang. Bitte in zwei Teilen übersetzen.');
+    const info = await use(PROMPT(tr, de), onText);
     const items = parseItems(text);
     if (!items.length) throw new Error('Die KI hat keine Sätze geliefert.');
-    console.log(`Übersetzt: ${items.length} Sätze, ${msg.usage.input_tokens} Eingabe- / ${msg.usage.output_tokens} Ausgabe-Tokens`);
+    console.log(`Übersetzt: ${items.length} Sätze (${info})`);
     socket.emit('prep:done', items);
   } catch (e) {
     console.error('Übersetzen fehlgeschlagen:', e.message);
