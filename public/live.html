@@ -24,6 +24,12 @@ html,body{height:100%;overflow:hidden}
 .gate h3{font-size:24px;margin:0}
 .gate p{color:var(--mute);margin:0 0 8px}
 .gate{overflow:auto}
+.phc .sndb{display:flex;align-items:center;gap:6px;min-height:48px;padding:6px 12px;font-size:16px;font-weight:700;border-radius:12px}
+.phc .sndb .si{width:24px;height:24px;display:inline-flex}.phc .sndb .si svg{width:100%;height:100%}
+.phc .sndb.on{background:var(--green2);border-color:var(--green);color:#fff}
+.phc .sndb[hidden]{display:none}
+.phc .setb{min-height:48px;min-width:48px;font-size:22px;border-radius:12px}
+.phc #lang{min-height:48px;font-size:16px;border-radius:12px}
 .g1,.g2{display:flex;flex-direction:column;gap:12px;max-width:420px;width:100%;margin:0 auto}
 .g1[hidden],.g2[hidden]{display:none}
 .gh{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
@@ -58,11 +64,11 @@ html,body{height:100%;overflow:hidden}
       <select id="lang" aria-label="Sprache">
         <option value="de">Deutsch</option><option value="ar">العربية</option><option value="ku">Kurdî</option><option value="tr">Türkçe</option><option value="en">English</option>
       </select>
-      <button id="setb" aria-expanded="false" aria-controls="phset">⚙ Einstellungen</button>
+      <button id="snd" class="sndb" aria-pressed="false"><span class="si" id="sndi"></span><span id="sndt"></span></button>
+      <button id="setb" class="setb" aria-expanded="false" aria-controls="phset">⚙</button>
     </div>
     <div id="phset" hidden>
       <div class="phc">
-        <button id="snd">Ton aus</button>
         <button id="org" aria-pressed="false">Original</button>
         <button id="fm" aria-label="Schrift kleiner">A−</button><button id="fp" aria-label="Schrift größer">A+</button>
       </div>
@@ -106,46 +112,51 @@ const MOON='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M20 4a12 12 0 1
 const VOICE={de:'de-DE',en:'en-US',ar:'ar-SA'};
 
 let S=[],ver=0,phase='wait',a=-1,frac=0,tts=false,online=false;
-const L={lang:localStorage.getItem('lang')||'de',snd:false,org:localStorage.getItem('org')==='1',fs:Number(localStorage.getItem('fs'))||1,scroll:0};
+/* Vorschau im Steuerpult: ohne Startfenster, ohne Ton, zählt nicht als Zuhörer, Sprache kommt vom Steuerpult */
+const QS=new URLSearchParams(location.search),PREVIEW=QS.get('preview')==='1';
+const store=(k,v)=>{if(!PREVIEW)localStorage.setItem(k,v)};
+const L={lang:(PREVIEW&&QS.get('lang'))||localStorage.getItem('lang')||'de',snd:false,org:localStorage.getItem('org')==='1',fs:Number(localStorage.getItem('fs'))||1,scroll:0};
 /* ---------- Texte in allen Sprachen ---------- */
 const T={
 de:{live:'Live',end:'Beendet',off:'Offline',set:'⚙ Einstellungen',sndOn:'Ton an',sndOff:'Ton aus',org:'Original',smaller:'Schrift kleiner',bigger:'Schrift größer',jump:'Zum aktuellen Satz',
- waitH:'Die Hutba beginnt gleich',waitP:'Sobald der Hoca beginnt, erscheint der Text hier automatisch.',waitOn:'Ton ist an.',waitOff:'Ton ist aus. Einschalten unter „⚙ Einstellungen“.',
+ waitH:'Die Hutba beginnt gleich',waitP:'Sobald der Hoca beginnt, erscheint der Text hier automatisch.',waitOn:'Ton ist an.',waitOff:'Ton ist aus. Zum Einschalten oben auf den Lautsprecher tippen.',
  finH:'Die Hutba ist beendet',finP:'Allah razı olsun. Ihr könnt das Handy jetzt sperren.',empty:'Die Hutba hat begonnen.<br>Der erste Satz erscheint gleich.',
  conn:'Verbinde …',lost:'Verbindung unterbrochen, verbinde neu …',wake:'Bildschirm bleibt an',ok:'verbunden',noVoice:'Für diese Sprache gibt es nur Text, keine Vorlesestimme.',
  welcome:'Willkommen zur Hutba',withP:'Mit Ton liest eine Stimme die Übersetzung vor.',withSnd:'Mit Ton',read:'Nur lesen',start:'Lesen starten',back:'Sprache ändern',
  hpH:'Bitte unbedingt Kopfhörer benutzen!',hpP:'Damit niemand in der Moschee gestört wird.',hpOk:'Verstanden'},
 ar:{live:'مباشر',end:'انتهت',off:'غير متصل',set:'⚙ الإعدادات',sndOn:'الصوت مفعّل',sndOff:'الصوت متوقف',org:'الأصل',smaller:'تصغير الخط',bigger:'تكبير الخط',jump:'إلى الجملة الحالية',
- waitH:'ستبدأ الخطبة قريبًا',waitP:'عندما يبدأ الإمام، يظهر النص هنا تلقائيًا.',waitOn:'الصوت مفعّل.',waitOff:'الصوت متوقف. يمكنك تفعيله من «⚙ الإعدادات».',
+ waitH:'ستبدأ الخطبة قريبًا',waitP:'عندما يبدأ الإمام، يظهر النص هنا تلقائيًا.',waitOn:'الصوت مفعّل.',waitOff:'الصوت متوقف. لتفعيله اضغط على رمز السماعة في الأعلى.',
  finH:'انتهت الخطبة',finP:'جزاكم الله خيرًا. يمكنكم الآن قفل الهاتف.',empty:'بدأت الخطبة.<br>ستظهر الجملة الأولى بعد قليل.',
  conn:'جارٍ الاتصال …',lost:'انقطع الاتصال، جارٍ إعادة الاتصال …',wake:'الشاشة تبقى مضاءة',ok:'متصل',noVoice:'لهذه اللغة نص فقط، بدون قراءة صوتية.',
  welcome:'أهلًا بكم في الخطبة',withP:'مع الصوت يقرأ صوتٌ الترجمة.',withSnd:'مع الصوت',read:'قراءة فقط',start:'ابدأ القراءة',back:'تغيير اللغة',
  hpH:'يرجى استخدام سماعات الأذن!',hpP:'حتى لا يُزعَج أحد في المسجد.',hpOk:'فهمت'},
 ku:{live:'Zindî',end:'Qediya',off:'Negirêdayî',set:'⚙ Mîheng',sndOn:'Deng vekirî',sndOff:'Deng girtî',org:'Orîjînal',smaller:'Nivîsa biçûktir',bigger:'Nivîsa mezintir',jump:'Biçe hevoka niha',
- waitH:'Xutbe dê niha dest pê bike',waitP:'Gava ku mamoste dest pê bike, nivîs li vir bi xweber xuya dibe.',waitOn:'Deng vekirî ye.',waitOff:'Deng girtî ye. Di „⚙ Mîheng“ de veke.',
+ waitH:'Xutbe dê niha dest pê bike',waitP:'Gava ku mamoste dest pê bike, nivîs li vir bi xweber xuya dibe.',waitOn:'Deng vekirî ye.',waitOff:'Deng girtî ye. Ji bo vekirinê li jor li ser hoparlorê bitikîne.',
  finH:'Xutbe qediya',finP:'Xwedê ji we razî be. Hûn niha dikarin telefonê kilît bikin.',empty:'Xutbe dest pê kir.<br>Hevoka yekem dê niha xuya bibe.',
  conn:'Tê girêdan …',lost:'Girêdan qut bû, dîsa tê girêdan …',wake:'Ekran vekirî dimîne',ok:'girêdayî',noVoice:'Ji bo vî zimanî tenê nivîs heye, deng tune.',
  welcome:'Hûn bi xêr hatin xutbeyê',withP:'Bi deng, dengek wergerê dixwîne.',withSnd:'Bi deng',read:'Tenê bixwîne',start:'Dest bi xwendinê bike',back:'Zimên biguherîne',
  hpH:'Ji kerema xwe guhlêkan bi kar bînin!',hpP:'Da ku kes li mizgeftê aciz nebe.',hpOk:'Min fêm kir'},
 tr:{live:'Canlı',end:'Bitti',off:'Çevrimdışı',set:'⚙ Ayarlar',sndOn:'Ses açık',sndOff:'Ses kapalı',org:'Orijinal',smaller:'Yazıyı küçült',bigger:'Yazıyı büyüt',jump:'Şu anki cümleye git',
- waitH:'Hutbe birazdan başlıyor',waitP:'Hoca başlar başlamaz metin burada otomatik olarak görünür.',waitOn:'Ses açık.',waitOff:'Ses kapalı. „⚙ Ayarlar“ bölümünden açabilirsiniz.',
+ waitH:'Hutbe birazdan başlıyor',waitP:'Hoca başlar başlamaz metin burada otomatik olarak görünür.',waitOn:'Ses açık.',waitOff:'Ses kapalı. Açmak için yukarıdaki hoparlör simgesine dokunun.',
  finH:'Hutbe sona erdi',finP:'Allah razı olsun. Telefonunuzu artık kilitleyebilirsiniz.',empty:'Hutbe başladı.<br>İlk cümle birazdan görünecek.',
  conn:'Bağlanıyor …',lost:'Bağlantı koptu, yeniden bağlanıyor …',wake:'Ekran açık kalıyor',ok:'bağlı',noVoice:'Bu dilde sadece metin var, sesli okuma yok.',
  welcome:'Hutbeye hoş geldiniz',withP:'Sesli seçerseniz bir ses çeviriyi okur.',withSnd:'Sesli',read:'Sadece oku',start:'Okumaya başla',back:'Dili değiştir',
  hpH:'Lütfen mutlaka kulaklık kullanın!',hpP:'Camide kimse rahatsız olmasın.',hpOk:'Anladım'},
 en:{live:'Live',end:'Ended',off:'Offline',set:'⚙ Settings',sndOn:'Sound on',sndOff:'Sound off',org:'Original',smaller:'Smaller text',bigger:'Larger text',jump:'Go to current sentence',
- waitH:'The khutbah will begin shortly',waitP:'As soon as the imam begins, the text will appear here automatically.',waitOn:'Sound is on.',waitOff:'Sound is off. Turn it on under “⚙ Settings”.',
+ waitH:'The khutbah will begin shortly',waitP:'As soon as the imam begins, the text will appear here automatically.',waitOn:'Sound is on.',waitOff:'Sound is off. Tap the speaker at the top to turn it on.',
  finH:'The khutbah has ended',finP:'May Allah reward you. You can lock your phone now.',empty:'The khutbah has begun.<br>The first sentence will appear shortly.',
  conn:'Connecting …',lost:'Connection lost, reconnecting …',wake:'Screen stays on',ok:'connected',noVoice:'This language is text only, no voice.',
  welcome:'Welcome to the khutbah',withP:'With sound, a voice reads the translation aloud.',withSnd:'With sound',read:'Read only',start:'Start reading',back:'Change language',
  hpH:'Please use headphones!',hpP:'So that no one in the mosque is disturbed.',hpOk:'Got it'}};
 const t=k=>(T[L.lang]||T.de)[k];
 const SPOKEN=l=>l!=='ku'&&l!=='tr';
+function sndUi(){const b=$('snd');b.hidden=!SPOKEN(L.lang);b.classList.toggle('on',L.snd);b.setAttribute('aria-pressed',L.snd);
+  $('sndi').innerHTML=L.snd?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';$('sndt').textContent=L.snd?t('sndOn'):t('sndOff');$('setb').setAttribute('aria-label',t('set'))}
 function ui(){
   document.documentElement.lang=L.lang;
-  $('setb').textContent=t('set');$('org').textContent=t('org');$('jump').textContent=t('jump');
+$('org').textContent=t('org');$('jump').textContent=t('jump');
   $('fm').setAttribute('aria-label',t('smaller'));$('fp').setAttribute('aria-label',t('bigger'));
-  $('snd').textContent=L.snd?t('sndOn'):t('sndOff');
+  sndUi();
   $('gW').textContent=t('welcome');$('gP').textContent=SPOKEN(L.lang)?t('withP'):t('noVoice');
   $('gOn').textContent=t('withSnd');$('gOn').hidden=!SPOKEN(L.lang);
   $('gOff').textContent=SPOKEN(L.lang)?t('read'):t('start');$('gBack').textContent=t('back');
@@ -240,7 +251,7 @@ function unlock(){
     tok++;au.onended=au.onerror=null;au.src=URL.createObjectURL(new Blob([b],{type:'audio/wav'}));au.play().catch(()=>{})}catch(e){}
   try{if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}
 }
-function setSound(on){L.snd=on;try{me()}catch(e){}$('snd').textContent=on?t('sndOn'):t('sndOff');$('snd').classList.toggle('on',on);if(!on)hush();status();render()}
+function setSound(on){L.snd=on;try{me()}catch(e){}sndUi();if(!on)hush();status();render()}
 
 /* ---------- Bildschirm anlassen ---------- */
 let wl=null,wakeOk=false;
@@ -253,7 +264,7 @@ async function wake(){
 document.addEventListener('visibilitychange',()=>{wake();if(document.visibilityState==='visible')socket.emit('hello')});
 
 /* ---------- Verbindung ---------- */
-const socket=io({transports:['websocket','polling']});
+const socket=io({transports:['websocket','polling'],auth:PREVIEW?{role:'preview'}:{}});
 socket.on('connect',()=>{online=true;status();me()});
 socket.on('strand',d=>{off=d.now-Date.now();if(d.lang===L.lang)strand(d)});
 socket.on('disconnect',()=>{online=false;status()});
@@ -269,7 +280,7 @@ setInterval(()=>{if(document.visibilityState==='visible')fetch('/ping',{cache:'n
 
 /* ---------- Bedienung ---------- */
 $('lang').value=L.lang;
-const setLang=v=>{L.lang=v;localStorage.setItem('lang',v);$('lang').value=v;hush();last=null;me();ui();status();render();if(!SPOKEN(v)&&L.snd)setSound(false);else if(phase==='live'&&a>=0&&!tts)say(a);else if(tts)strand()};
+const setLang=v=>{L.lang=v;store('lang',v);$('lang').value=v;hush();last=null;me();ui();status();render();if(!SPOKEN(v)&&L.snd)setSound(false);else if(phase==='live'&&a>=0&&!tts)say(a);else if(tts)strand()};
 $('lang').onchange=e=>setLang(e.target.value);
 /* Beim Öffnen: zuerst die Sprache wählen, dann Ton oder nur lesen */
 document.querySelectorAll('.gl button').forEach(b=>b.onclick=()=>{setLang(b.dataset.l);$('g1').hidden=true;$('g2').hidden=false});
@@ -279,14 +290,15 @@ $('gOn').onclick=()=>{unlock();$('gate').hidden=true;headphones(()=>{setSound(tr
 $('gOff').onclick=()=>{$('gate').hidden=true;setSound(false)};
 $('snd').onclick=()=>{if(L.snd)return setSound(false);if(!SPOKEN(L.lang))return;unlock();headphones(()=>{setSound(true);resume()})};
 $('setb').onclick=()=>{const o=$('phset').hidden;$('phset').hidden=!o;$('setb').setAttribute('aria-expanded',o)};
-const setOrg=v=>{L.org=v;localStorage.setItem('org',v?'1':'0');$('org').classList.toggle('on',v);$('org').setAttribute('aria-pressed',v);render()};
+const setOrg=v=>{L.org=v;store('org',v?'1':'0');$('org').classList.toggle('on',v);$('org').setAttribute('aria-pressed',v);render()};
 $('org').onclick=()=>setOrg(!L.org);setOrg(L.org);
-const setFs=d=>{L.fs=Math.min(1.6,Math.max(.8,+(L.fs+d).toFixed(2)));localStorage.setItem('fs',L.fs);render();follow()};
+const setFs=d=>{L.fs=Math.min(1.6,Math.max(.8,+(L.fs+d).toFixed(2)));store('fs',L.fs);render();follow()};
 $('fm').onclick=()=>setFs(-.1);$('fp').onclick=()=>setFs(.1);
 const f=$('feed');
 ['wheel','touchmove'].forEach(ev=>f.addEventListener(ev,()=>{L.scroll=Date.now()},{passive:true}));
 f.addEventListener('scroll',()=>{if(Date.now()-L.scroll<800){const n=f.querySelector('.now');if(n)$('jump').classList.toggle('on',Math.abs(n.offsetTop-f.scrollTop-f.clientHeight*.3)>f.clientHeight*.5)}});
 $('jump').onclick=()=>{L.scroll=0;follow()};
+if(PREVIEW){$('gate').hidden=true;window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&T[e.data.lang])setLang(e.data.lang)})}
 ui();status();render();
 }
 </script>

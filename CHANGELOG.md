@@ -3,6 +3,11 @@
 Schema: **Hauptversion.Funktion.Korrektur**. Kleine Korrektur: 1.0.0 → 1.0.1. Neue Funktion: → 1.1.0. Großer Umbau: → 2.0.0.
 Die aktuelle Version steht unten rechts im Steuerpult.
 
+## 1.2.0
+- Handy-Vorschau im Steuerpult: kleines Handyfenster, Sprache per Knopf umschalten (zählt nicht als Zuhörer).
+- Handy: großer Ton-Knopf direkt neben der Sprache; Kopfhörer-Hinweis nur beim Einschalten.
+- Behoben: „[object Object]“ statt Anzahl der Handys (alte Seite aus dem Zwischenspeicher). Seiten werden jetzt nach jedem Update frisch geladen.
+
 ## 1.1.0
 - Steuerpult auf Deutsch oder Türkisch (oben rechts umschalten, Standard Deutsch).
 - Handy: Beim Öffnen zuerst die Sprache wählen; alle Texte auf dem Handy in der gewählten Sprache.

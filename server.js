@@ -52,7 +52,8 @@ app.set('trust proxy', true);
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: false } });
 
-app.use(express.static(path.join(here, 'public'), { extensions: ['html'], maxAge: '5m' }));
+/* Seiten immer frisch vom Server prüfen lassen, damit nach einem Update niemand eine alte Version sieht */
+app.use(express.static(path.join(here, 'public'), { extensions: ['html'], maxAge: 0, setHeaders: res => res.set('cache-control', 'no-cache') }));
 app.get('/', (req, res) => res.redirect('/live'));
 const VERSION = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
 app.get('/api/version', (req, res) => res.json({ version: VERSION }));
@@ -463,8 +464,10 @@ io.on('connection', socket => {
       st.rate = r; save(); io.to('admin').emit('rate', r);
     });
   } else {
+    const preview = socket.handshake.auth?.role === 'preview';   // Handy-Vorschau im Steuerpult: zählt nicht mit
     socket.data.lang = 'de'; socket.data.snd = false;
-    socket.join('hoerer'); socket.emit('state', pub()); countToAdmins();
+    if (!preview) socket.join('hoerer');
+    socket.emit('state', pub()); countToAdmins();
     socket.on('hello', () => { socket.emit('state', pub()); if (TTS_LANG[socket.data.lang]) socket.emit('strand', strandMsg(socket.data.lang)); });
     /* Handy meldet Sprache und Ton: zählen und an den passenden Strang hängen */
     socket.on('me', d => {
