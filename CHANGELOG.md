@@ -3,6 +3,9 @@
 Schema: **Hauptversion.Funktion.Korrektur**. Kleine Korrektur: 1.0.0 → 1.0.1. Neue Funktion: → 1.1.0. Großer Umbau: → 2.0.0.
 Die aktuelle Version steht unten rechts im Steuerpult.
 
+## 1.4.0
+- Anleitung im Steuerpult: Knopf in der Mitte der Kopfzeile, je nach Reiter „Anleitung · Vorbereiten“ oder „Anleitung · Live“ (auf Deutsch und Türkisch), mit markierten Bildern vom Steuerpult.
+
 ## 1.3.0
 - Steuerpult erscheint erst nach dem Anmelden (vorher war die Oberfläche hinter dem Anmeldefeld sichtbar).
 - Aufgeräumt: „Test als Zuhörer“, Tempo-Regler und Hinweistexte entfernt; Mikrofon-Bereich schlanker.
