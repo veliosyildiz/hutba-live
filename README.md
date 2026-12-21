@@ -1,97 +1,61 @@
 # Hutba Live
 
-Live-Übersetzung der Freitagspredigt im Browser.
+Web-App, die eine Freitagspredigt live übersetzt auf die Handys der Zuhörer bringt. In fünf Sprachen, ohne App und ohne Anmeldung.
 
-- **Cemaat:** scannt den QR-Code an der Wand, wählt die Sprache (Deutsch, English, العربية, Kurdî, Türkçe) und liest mit. Wer will, hört die Übersetzung mit Kopfhörern. Keine App, keine Anmeldung.
-- **Steuerpult (Laptop mit Chrome):** Hutba der Woche einfügen, mit KI übersetzen lassen, am Freitag auf „Hutba starten“. Das Mikrofon hört den Imam, die Seite folgt ihm im Text, und alle Handys springen mit.
+**Ausprobieren:** [hutba-live.onrender.com/live](https://hutba-live.onrender.com/live) (der kostenlose Server braucht nach einer Pause etwa 30 Sekunden zum Aufwachen)
 
-| Seite | Adresse |
+![Zwei Handys auf Deutsch und Arabisch, daneben das Steuerpult](docs/screenshot.png)
+
+## Das Problem
+
+Die Predigt wird auf Türkisch gehalten, aber nicht alle Zuhörer verstehen Türkisch. Mit Hutba Live scannen sie einen QR-Code, wählen ihre Sprache und lesen Satz für Satz mit. Auf Wunsch liest eine Stimme die Übersetzung über Kopfhörer vor.
+
+Sprachen: Deutsch, Englisch, Arabisch, Kurdisch, Türkisch.
+
+## So funktioniert es
+
+1. **Vorbereiten:** Der Predigttext wird im Steuerpult eingefügt. Eine KI zerlegt ihn in Sätze und übersetzt sie. Jede Übersetzung lässt sich von Hand korrigieren.
+2. **Mithören:** Während der Predigt erkennt der Browser am Laptop die gesprochenen Wörter und findet die passende Stelle im Text.
+3. **Verteilen:** Der Server schickt die aktuelle Position in Echtzeit an alle Handys.
+
+```
+Mikrofon → Steuerpult (Chrome) → Server (Node.js) → Handys der Zuhörer
+            Spracherkennung       Socket.IO          Text in 5 Sprachen,
+            Textabgleich          Stimme erzeugen    auf Wunsch Stimme
+```
+
+## Technik
+
+| Bereich | Eingesetzt |
 |---|---|
-| Zuhörer (für den QR-Code) | `https://DEIN-NAME.onrender.com/live` |
-| Steuerpult (mit Passwort) | `https://DEIN-NAME.onrender.com/admin` |
+| Server | Node.js, Express, Socket.IO |
+| Oberfläche | HTML, CSS, JavaScript ohne Framework |
+| Übersetzung | Gemini API, alternativ Claude API |
+| Spracherkennung | Web Speech API (Chrome) |
+| Vorlesestimme | Google Cloud Text-to-Speech (Deutsch, Englisch, Arabisch), sonst die Stimme des Handys |
+| Hosting | Render, neue Version bei jedem Push auf `main` |
 
----
+## Interessante Stellen im Code
 
-## Einmalig einrichten (ca. 30 Minuten)
+- **Dem Sprecher folgen** (`public/admin.html`, `step`): Erkannte Wörter werden unscharf mit dem Text verglichen (Levenshtein-Distanz), denn die Spracherkennung macht Fehler. Passt mehrmals nichts, sucht die App die Stelle anhand der letzten Wörter neu.
+- **Alle hören dasselbe** (`server.js`, `strandStart`): Der Server legt pro Sprache fest, welcher Satz gerade läuft. Wer später dazukommt, steigt mitten im Satz ein.
+- **Tempo anpassen** (`server.js`, `pickRate`): Die App schätzt das Sprechtempo und spielt die Stimme bis zu 1,9-mal so schnell ab, damit sie nicht zurückfällt.
+- **Ausfälle abfangen** (`server.js`, `viaGemini`): Ist ein KI-Modell überlastet, versucht es der Server erneut und wechselt dann zum nächsten Modell.
 
-Du brauchst drei kostenlose Konten: GitHub, Google (AI Studio) und Render. Im Normalfall kostet nichts davon Geld.
+## Lokal starten
 
-### 1. GitHub: hier liegt der Code
-
-1. Auf [github.com](https://github.com) ein Konto anlegen (falls noch nicht vorhanden).
-2. Den Code in ein eigenes Repository legen (bei dir: `hutba-live`, schon erledigt).
-
-### 2. Google AI Studio: Schlüssel für die KI-Übersetzung (Gemini)
-
-1. Auf [aistudio.google.com](https://aistudio.google.com) mit deinem Google-Konto anmelden.
-2. Links bzw. oben auf **Get API key** → **Create API key**. Den Schlüssel (`AIza…`) kopieren.
-3. Keine Kreditkarte nötig: Ohne Rechnungskonto bleibt es im kostenlosen Kontingent, das für eine Hutba pro Woche reicht.
-   Hinweis: Im kostenlosen Tarif darf Google die Texte zur Verbesserung seiner Dienste nutzen. Die Hutba ist ohnehin öffentlich.
-4. Ein Gemini-Pro-Abo ist dafür nicht nötig (es ist auch nicht dasselbe).
-
-Alternativ geht auch die Claude-API (console.anthropic.com, ca. 1 € im Monat): dann `ANTHROPIC_API_KEY` statt `GEMINI_API_KEY` eintragen.
-
-### 3. Render: hier läuft die Seite
-
-1. Auf [render.com](https://render.com) mit dem GitHub-Konto anmelden.
-2. **New → Blueprint** wählen und das Repository `hutba-live` auswählen. Render liest die Datei `render.yaml` und richtet alles ein (kostenloser Tarif).
-3. Render fragt nach den Werten:
-   - `ADMIN_PASSWORD`: ein Passwort für das Steuerpult, frei wählen.
-   - `GEMINI_API_KEY`: der Schlüssel aus Schritt 2.
-   - `GOOGLE_TTS_KEY`: leer lassen (siehe unten, optional).
-4. **Apply** klicken. Nach 2–3 Minuten steht oben die Adresse, z. B. `https://hutba-live.onrender.com`.
-   Ist der Name schon vergeben, hängt Render etwas an. Die Adresse bleibt danach für immer gleich.
-5. `…/admin` öffnen, mit dem Passwort anmelden, Reiter **QR-Code → Drucken**. Den Ausdruck aufhängen.
-
-### 4. Optional: schönere Stimme (Google Text-to-Speech)
-
-Ohne diesen Schritt lesen die Handys mit ihrer eingebauten Gerätestimme vor. Das funktioniert, klingt aber je nach Handy unterschiedlich. Mit Google klingt es auf allen Handys gleich und natürlich.
-
-1. Auf [console.cloud.google.com](https://console.cloud.google.com) ein Projekt anlegen.
-2. Ein Rechnungskonto verknüpfen (Kreditkarte nötig; die Hutba liegt weit unter dem kostenlosen Kontingent). Unter **Budgets** ein Budget von 1 € mit Warnung setzen.
-3. **APIs & Dienste → Bibliothek → „Cloud Text-to-Speech API“ → Aktivieren.**
-4. **APIs & Dienste → Anmeldedaten → API-Schlüssel erstellen.** Den Schlüssel auf „Cloud Text-to-Speech API“ beschränken.
-5. In Render unter **Environment** bei `GOOGLE_TTS_KEY` eintragen und speichern. Render startet neu.
-
-Hinweis: Ein Gemini-Abo hilft hier nicht, das ist ein anderes Produkt. Kurdisch bietet Google nicht als Stimme an: Kurdisch gibt es als Text.
-
----
-
-## Jede Woche
-
-**Vorbereiten (z. B. Donnerstag):**
-
-1. `…/admin` öffnen, Reiter **Vorbereiten**.
-2. Den türkischen Text der IGMG einfügen, mit den arabischen Versen.
-3. Gibt es eine offizielle deutsche Fassung, rechts einfügen. Dann wird sie wörtlich übernommen.
-4. **Übersetzen** klicken. Nach 1–3 Minuten steht die Tabelle da. Jede Zelle lässt sich anklicken und ändern.
-
-**Freitag:**
-
-1. 5–10 Minuten vorher `…/admin` öffnen. Der kostenlose Server schläft, wenn niemand ihn benutzt, und braucht ca. 30 Sekunden zum Aufwachen.
-2. Laptop mit dem Mischpult verbinden (Line-Out des Mischpults → Mikrofon-/Line-Eingang des Laptops) oder ein Mikrofon nah an einen Lautsprecher stellen.
-   In Chrome unter `chrome://settings/content/microphone` das richtige Eingangsgerät wählen.
-3. Wenn der Imam beginnt: **Hutba starten**. Beim ersten Mal fragt Chrome nach dem Mikrofon: erlauben.
-4. Die Seite folgt dem Imam automatisch. Hakt es, mit **Weiter / Zurück** oder den Pfeiltasten nachhelfen, oder einen Satz anklicken.
-5. Am Ende: **Hutba beenden**. Die Handys zeigen eine Abschlussnachricht.
-
-**Vorschau:** Rechts im Steuerpult zeigt ein Handyfenster, wie die Handys in jeder Sprache aussehen (Knöpfe DE · AR · KU · TR · EN).
-
----
-
-## Gut zu wissen
-
-- **Server vergisst nach dem Einschlafen alles?** Kein Problem: Das Steuerpult merkt sich den Text der Woche und stellt ihn beim Öffnen wieder her. Darum immer denselben Laptop und Browser für das Steuerpult nehmen.
-- **Mikrofon nur in Chrome oder Edge.** Firefox und Safari haben keine Spracherkennung. Die Erkennung läuft über Google und braucht Internet.
-- **Verse und Hadithe:** Während der arabischen Rezitation steht auf den Handys schon die Übersetzung (bei Arabisch nur der arabische Text). Die türkische Bedeutung danach wird nicht doppelt vorgelesen.
-- **Hängt die Stimme hinterher**, spricht sie automatisch schneller (bis fast doppelt so schnell); nur im Notfall springt sie zum aktuellen Satz.
-- **Ein Strang pro Sprache:** Alle Handys einer Sprache hören synchron; wer dazukommt, steigt mitten im Satz ein.
-- **Übersetzen meldet „Kontingent ausgeschöpft“?** Ein paar Minuten warten und nochmal. In den Render-Logs steht nach jeder Übersetzung, welches Modell sie gemacht hat und wie viele Tokens sie gebraucht hat.
-
-## Am eigenen Computer ausprobieren (für Technik-Interessierte)
+Benötigt Node.js ab Version 20.
 
 ```bash
 npm install
-cp .env.example .env   # Werte eintragen
-npm start              # dann http://localhost:3000/admin
+cp .env.example .env   # Passwort und API-Schlüssel setzen
+npm start
 ```
+
+Zuhörerseite: `http://localhost:3000/live`, Steuerpult: `http://localhost:3000/admin`
+
+Der Verlauf aller Versionen steht im [CHANGELOG](CHANGELOG.md).
+
+## Über das Projekt
+
+Ein Projekt von Veli Yildiz, Informatikstudent an der Technischen Hochschule Mannheim. Entwickelt mit KI-Unterstützung (Claude Code).

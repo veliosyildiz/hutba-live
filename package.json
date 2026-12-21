@@ -1,6 +1,6 @@
 {
   "name": "hutba-live",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "description": "Live-Übersetzung der Hutba im Browser",
   "main": "server.js",
   "scripts": {
